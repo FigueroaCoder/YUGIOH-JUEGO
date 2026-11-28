@@ -2696,11 +2696,13 @@ function trnDeckFor(p){
 function trnEngine(st){if(!TN.G0)TN.G0=TN.G.map(a=>a.slice());{const GD=tnGrDec(st&&st.grp);TN.G=tnGrOk(GD)?GD:TN.G0}
  const rd=st.rd||0,real=st.real||{},res=st.res||{},cl=st.cl||{},N=TN.N,NI={};N.forEach((n,i)=>NI[n[0]]=i);
  const hs=k=>rlSeed("trnh|"+k)(),P={};
- N.forEach((n,ni)=>{for(let s=0;s<6;s++){const d=TN.ro(n[0],s),rl=n[0]=="mx"?real[s]:real[n[0]+"_"+s];P[ni+":"+s]={k:ni+":"+s,ni,s,name:rl?rl.name:d.n,lv:rl?7:d.lv,th:d.th,uid:rl?rl.uid:null,dk:rl?rl.deck:null,sig:n[0]=="jp"&&s<2}}});
+ N.forEach((n,ni)=>{for(let s=0;s<6;s++){const d=TN.ro(n[0],s),rl=n[0]=="mx"?real[s]:real[n[0]+"_"+s];P[ni+":"+s]={k:ni+":"+s,ni,s,name:rl?rl.name:d.n,lv:rl?(trnIsAuto(rl.name)?10:7):d.lv,th:d.th,uid:rl&&!trnIsAuto(rl.name)?rl.uid:null,dk:rl&&!trnIsAuto(rl.name)?rl.deck:null,auto:!!(rl&&trnIsAuto(rl.name)),sig:n[0]=="jp"&&s<2}}});
+ /* jugador automático: sus rivales NPC de la Fase 1 (mismo lugar en las otras 3 naciones de su grupo) son de nivel normal (4-6) */
+ Object.values(P).filter(a=>a.auto).forEach(a=>{const g=TN.G.find(x=>x.includes(N[a.ni][0]));if(g)g.forEach(c=>{const q=P[NI[c]+":"+a.s];if(q&&q!==a&&!q.uid&&!q.auto)q.lv=Math.max(4,Math.min(6,q.lv))})});
  const M=[],BR={},MX=NI.mx;
  const rep=(m,k)=>{const p=P[k];if(!p.uid)return;const e=res[m.id+"_"+p.uid];return e&&(cl[m.r]==null||e.ts<=cl[m.r])?e.w:undefined};
  const sim=m=>{const a=P[m.a],b=P[m.b];return rlSeed(SIMSALT+"trnm|"+m.id)()<1/(1+Math.exp(-(a.lv-b.lv)*.5))?m.a:m.b};
- const solve=m=>{const A=P[m.a],B=P[m.b],closed=rd>m.r;const ow=(st.ov||{})[m.id];if(ow&&(ow==m.a||ow==m.b))return ow;if(!A.uid&&!B.uid)return sim(m);const ra=rep(m,m.a),rb=rep(m,m.b);
+ const solve=m=>{const A=P[m.a],B=P[m.b],closed=rd>m.r;const ow=(st.ov||{})[m.id];if(ow&&(ow==m.a||ow==m.b))return ow;if(m.r<=3&&A.auto!==B.auto&&!(A.auto?B:A).uid)return A.auto?m.a:m.b;if(!A.uid&&!B.uid)return sim(m);const ra=rep(m,m.a),rb=rep(m,m.b);
   if(A.uid&&B.uid){const sa=ra===true?1:ra===false?-1:0,sb=rb===true?1:rb===false?-1:0,sc=sa-sb;if(!(sa&&sb)&&!closed)return null;return sc>0?m.a:sc<0?m.b:sim(m)}
   const re=A.uid?m.a:m.b,ot=A.uid?m.b:m.a,rr=A.uid?ra:rb;if(rr===true)return re;if(rr===false)return ot;return closed?ot:null};
  const mk=(r,ph,a,b,tag)=>{const m={id:ph+"."+r+"."+a+"."+b,r,ph,a,b,tag:tag||""};m.w=solve(m);(BR[r]=BR[r]||[]).push(m);M.push(m);return m};
@@ -3803,7 +3805,7 @@ const LPSND="data:audio/mpeg;base64,SUQzBAAAAAAAWVRQRTEAAAAMAAADS2FrYW8gRGllYgBU
 let _lpA;function lpSnd(){try{if(!_lpA){_lpA=new Audio(LPSND);_lpA.volume=.85}_lpA.currentTime=0;const r=_lpA.play();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
 {const _td=trnDeckFor;trnDeckFor=function(p){try{const a=!p.uid&&TRN.st&&TRN.st.ndk&&TRN.st.ndk[TN.N[p.ni][0]+"_"+p.s];if(Array.isArray(a)&&a.length==30){const out=a.filter(id=>CB[id]).map(id=>({id,n:CB[id][1],a:CB[id][2],d:CB[id][3]}));if(out.length==30)return out}}catch(e){}return _td.apply(this,arguments)}}
 const isEf=id=>{try{return lv(+id)=="cu"}catch(e){return false}};
-function trnDeckEd(k){const E=TRN.E,p=E.P[k],nk=TN.N[p.ni][0],key=nk+"_"+p.s,edit=!((TRN.st||{}).rd>0)&&!TRN.test,ref=D("torneo","s1");let ids=trnDeckFor(p).map(c=>c.id),q="";
+function trnDeckEd(k){const E=TRN.E,p=E.P[k],nk=TN.N[p.ni][0],key=nk+"_"+p.s,edit=!TRN.test,ref=D("torneo","s1");let ids=trnDeckFor(p).map(c=>c.id),q="";
  let o=document.getElementById("tdk");if(!o){o=document.createElement("div");o.id="tdk";o.style.cssText="position:fixed;inset:0;z-index:2147482600;background:#050816f2;overflow:auto;padding:18px;color:#fff;font:600 16px Rajdhani,sans-serif";document.body.appendChild(o)}
  const card=(id,i,rm)=>{const c=CB[id],ef=isEf(id);return`<div style="text-align:center;font-size:13px;position:relative;border-radius:8px;padding:3px;${ef?"outline:2px solid #b45cff;box-shadow:0 0 12px #b45cff88;background:#b45cff26":""}"><img src="${IMG[id]?IMG[id][0]:""}" style="width:100%;border-radius:6px"><div>${esc(c[1])}</div><div style="opacity:.7">${c[2]} / ${c[3]}</div>${ef?'<div style="color:#d9a6ff;font-weight:700;font-size:12px">⚡ EFECTO</div>':""}${edit?(rm?`<button data-rm="${i}" style="margin-top:3px;cursor:pointer">✕ Quitar</button>`:`<button data-add="${id}" style="margin-top:3px;cursor:pointer">＋ Agregar</button>`):""}</div>`};
  const gridH=()=>ids.map((id,i)=>card(id,i,1)).join(""),cntH=()=>`Cartas: <b>${ids.length}/30</b> · De efecto (en morado): <b style="color:#d9a6ff">${ids.filter(isEf).length}</b>${edit?"":" · <span class=\"mut\">Solo lectura: el torneo ya inició</span>"}`;
@@ -4875,4 +4877,8 @@ function trnWithSc(st){return(st&&st.sc===undefined)?Object.assign({},st,{sc:TRN
 {const _so=startOnline;startOnline=function(mid,role,m,rp){try{TSK.onl=!!(m&&m.tm)}catch(e){}return _so.apply(this,arguments)}}
 {const _st=start;start=function(decks,first){const r=_st.apply(this,arguments);try{if(TSK.onl&&ON.on&&!ON.spec&&!G.n3){TSK.on=1;TSK.kl={};TSK.fk=null;TSK.snap=null}TSK.onl=0}catch(e){}return r}}
 
+
+/* ===== v23 · jugador automático (Octavio Parga): lo juega el sistema, nivel 10, gana todos sus duelos de la Fase 1 contra NPC de nivel normal ===== */
+const TRN_AUTO=["octavio parga"];
+function trnIsAuto(n){const s=String(n||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();return TRN_AUTO.some(a=>a.split(" ").every(w=>s.includes(w)))}
 </script></body></html>
