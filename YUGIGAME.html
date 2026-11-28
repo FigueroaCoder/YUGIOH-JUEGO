@@ -2750,7 +2750,7 @@ const tnP=k=>{const p=TRN.E.P[k];return TN.N[p.ni][2]+" "+esc(p.name)+(p.uid?" �
 function trnOn(){if(TRN.u.length||!db)return;
  TRN.u.push(D("torneo","s1").onSnapshot(s=>{TRN.ld=1;TRN.raw=s.exists?s.data():null;TRN.st=trnEffSt(TRN.raw);trnRe()},()=>{}));
  TRN.u.push(D("torneo","s1").collection("res").onSnapshot(s=>{TRN.res={};s.docs.forEach(d=>TRN.res[d.id]=d.data());trnRe()},()=>{}));
- TRN.u.push(D("torneo","s1").collection("claims").doc(U.uid).onSnapshot(s=>{TRN.cl=s.exists?s.data():{};if(VW=="trn"&&app.style.display!="none")render()},()=>{}))}
+ TRN.u.push(D("torneo","s1").collection("claims").doc(U.uid).onSnapshot(s=>{TRN.cl=s.exists?s.data():{};TRN.clOk=1;if(VW=="trn"&&app.style.display!="none")render()},()=>{}))}
 function trnOff(){TRN.u.forEach(f=>{try{f()}catch(e){}});TRN.u=[]}
 function trnRe(){try{TRN.E=TRN.st?trnEngine({...TRN.st,res:TRN.res}):null}catch(e){console.error("[torneo]",e);TRN.E=null}if(VW=="trn"&&app.style.display!="none")render()}
 function trnMine(){const E=TRN.E;if(!E||!U)return{};const me=Object.values(E.P).find(p=>p.uid==U.uid);if(!me)return{};const ms=E.M.filter(m=>m.a==me.k||m.b==me.k||m.c==me.k);return{me,ms,cur:ms.find(m=>m.r==E.rd)}}
@@ -2871,7 +2871,7 @@ setInterval(()=>{if(VW!="trn"&&TRN.u.length&&Date.now()-TRN.last>45000)trnOff()}
 /* ---------- premios por llegar lejos ---------- */
 const TRP=[
  {id:"reg",t:"Inscripción en el torneo",g:300,x:100,pk:{p3:1}},
- {id:"w1",t:"Tu primera victoria en el torneo",g:200,x:50},
+ {id:"w1",t:"Tu primera victoria en el torneo",g:200,x:50,cce:1},
  {id:"w3",t:"3 victorias",g:500,x:150,pk:{p4:1}},
  {id:"w5",t:"5 victorias",g:900,x:250,pk:{p5:1}},
  {id:"w8",t:"8 victorias",g:1500,x:400,pk:{p6:1}},
@@ -2885,7 +2885,7 @@ const TRP=[
  {id:"p3",t:"🥉 Tercer lugar",g:22000,x:5000,pk:{p10:2,pu:3},cd:{n:2,l:10}},
  {id:"p2",t:"🥈 Subcampeón",g:35000,x:7000,pk:{p10:3,pu:4},cd:{n:3,l:10}},
  {id:"p1",t:"🏆 CAMPEÓN DEL TORNEO",g:60000,x:12000,pk:{p10:5,pu:6},cd:{n:5,l:10}}];
-const trnRw=r=>[r.g?"💰 "+r.g.toLocaleString("es")+" monedas":"",r.x?"⭐ "+r.x.toLocaleString("es")+" XP":"",...Object.entries(r.pk||{}).map(([t,n])=>"📦 "+n+"× "+((typeof PKI!="undefined"&&PKI[t])?PKI[t][0]:"Sobre nivel "+t.slice(1))),r.cd?"🃏 "+r.cd.n+" carta"+(r.cd.n>1?"s":"")+" de nivel "+r.cd.l+(r.cd.l<10?" o más":""):""].filter(Boolean).join(" · ");
+const trnRw=r=>[r.g?"💰 "+r.g.toLocaleString("es")+" monedas":"",r.x?"⭐ "+r.x.toLocaleString("es")+" XP":"",...Object.entries(r.pk||{}).map(([t,n])=>"📦 "+n+"× "+((typeof PKI!="undefined"&&PKI[t])?PKI[t][0]:"Sobre nivel "+t.slice(1))),r.cce?"🃏 1 carta Comodín con efecto al azar":"",r.cd?"🃏 "+r.cd.n+" carta"+(r.cd.n>1?"s":"")+" de nivel "+r.cd.l+(r.cd.l<10?" o más":""):""].filter(Boolean).join(" · ");
 function trnAch(){const E=TRN.E,mi=trnMine(),A=new Set();if(!E||!mi.me)return A;const k=mi.me.k;
  if((TRN.st.rd||0)>=1)A.add("reg");
  let w=0;E.M.forEach(m=>{if(m.tag=="TRI"){if(m.adv&&m.adv.includes(k))w++}else if(m.w==k)w++});
@@ -2897,7 +2897,8 @@ function trnAch(){const E=TRN.E,mi=trnMine(),A=new Set();if(!E||!mi.me)return A;
 async function trnClaim(id){const r=trnPz().find(x=>x.id==id);if(!r||!U||!db||TRN.busy)return;
  if(!trnAch().has(id))return toast("Todavía no alcanzas este premio");if(TRN.cl[id])return toast("Ya reclamaste este premio");
  TRN.busy=1;
- try{const cc={};if(r.cd){const pool=C.filter(c=>{const m=/^n(\d+)$/.exec(lv(c[0]));return m&&+m[1]>=r.cd.l}).map(c=>c[0]);for(let i=0;i<r.cd.n&&pool.length;i++){const c=pool[Math.floor(Math.random()*pool.length)];cc[c]=(cc[c]||0)+1}}
+ try{const cc={};if(r.cce&&typeof CCE!="undefined"){const pl=Object.keys(CCE).filter(i=>CB[i]),own=(U.col&&U.col.inv)||{},nw=pl.filter(i=>!own[i]),pp=nw.length?nw:pl;if(pp.length){const c=pp[Math.floor(Math.random()*pp.length)];cc[c]=(cc[c]||0)+1}}
+  if(r.cd){const pool=C.filter(c=>{const m=/^n(\d+)$/.exec(lv(c[0]));return m&&+m[1]>=r.cd.l}).map(c=>c[0]);for(let i=0;i<r.cd.n&&pool.length;i++){const c=pool[Math.floor(Math.random()*pool.length)];cc[c]=(cc[c]||0)+1}}
   await db.runTransaction(async tx=>{const cr=D("torneo","s1").collection("claims").doc(U.uid),s=await tx.get(cr);if(s.exists&&s.data()[id])throw"Ya reclamaste este premio";
    const u={gold:FV.increment(r.g||0),xp:FV.increment(r.x||0)};Object.entries(r.pk||{}).forEach(([t,n])=>u["col.packs."+t]=FV.increment(n));Object.entries(cc).forEach(([c,n])=>u["col.inv."+c]=FV.increment(n));
    tx.set(cr,{[id]:Date.now()},{merge:true});tx.update(D("users",U.uid),u)});
@@ -2908,7 +2909,9 @@ function trnPz(){const o=(TRN.st&&TRN.st.pz)||{};return TRP.map(r=>o[r.id]?{...r
 function trnPe(){const pks=Object.keys(PKI).filter(t=>!/^pw/.test(t)),I=(id,f,v,w)=>`<label style="display:inline-flex;flex-direction:column;font-size:12px;margin:3px 8px 3px 0;width:${w||96}px">${f[0]}<input type="number" min="0" data-pz="${id}" data-f="${f[1]}" value="${v||0}" style="width:100%"></label>`;
  return`<section class="pn"><h3 style="margin-top:0">✏️ Editar premios del torneo</h3><p class="mut" style="margin-top:0">Define qué se gana en cada etapa: monedas, XP, sobres y cartas aleatorias. Los premios ya reclamados no se modifican.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="go" data-act="tpsave">💾 Guardar premios</button><button data-act="tpedit">Cancelar</button><button data-act="tpreset">↺ Restaurar originales</button></div>${trnPz().map(r=>`<details class="tm" style="display:block"><summary style="cursor:pointer"><b style="min-width:0;color:#ffd86b">${r.t}</b><br><small class="mut">${trnRw(r)||"Sin premio"}</small></summary><div style="margin-top:8px">${I(r.id,["Monedas","g"],r.g)}${I(r.id,["XP","x"],r.x)}${I(r.id,["Cartas al azar","cn"],r.cd?r.cd.n:0)}${I(r.id,["Nivel mín. carta (1-10)","cl"],r.cd?r.cd.l:8,150)}<div style="margin-top:4px"><small class="mut">Sobres:</small><br>${pks.map(t=>I(r.id,[PKI[t][0],"pk:"+t],(r.pk||{})[t],128)).join("")}</div></div></details>`).join("")}</section>`}
 function trnPr(){if(U&&U.admin&&TRN.pe)return trnPe();const A=trnAch(),mi=trnMine(),n=trnPz().filter(r=>TRN.cl[r.id]).length;
- return`<section class="pn"><h3 style="margin-top:0">🎁 Premios del torneo</h3>${U&&U.admin?`<button data-act="tpedit" style="margin-bottom:8px">✏️ Editar premios (administrador)</button>`:""}<p class="mut" style="margin-top:0">Entre más lejos llegues, mejores premios. ${mi.me?`Llevas <b>${n}</b> de ${TRP.length} reclamados.`:"Inscríbete en el equipo de México para empezar a ganarlos."} Cada premio se reclama una sola vez.</p>${trnPz().map(r=>{const c=!!TRN.cl[r.id],a=A.has(r.id);return`<div class="tm ${a&&!c?"me":""}" style="opacity:${c?.6:a?1:.78}"><span style="flex:2"><b style="min-width:0;color:${c?"#7dff9c":a?"#ffd86b":"#cfd6ff"};text-align:left">${c?"✔ ":a?"🎁 ":"🔒 "}${r.t}</b><br><small class="mut">${trnRw(r)}</small></span><span style="flex:0 0 auto;min-width:0">${c?"Reclamado":a?`<button class="go" data-act="tclaim" data-id="${r.id}">RECLAMAR</button>`:"Bloqueado"}</span></div>`}).join("")}</section>`}
+ return`<section class="pn"><h3 style="margin-top:0">🎁 Premios del torneo</h3>${U&&U.admin?`<button data-act="tpedit" style="margin-bottom:8px">✏️ Editar premios (administrador)</button>`:""}<p class="mut" style="margin-top:0">Entre más lejos llegues, mejores premios. ${mi.me?`Llevas <b>${n}</b> de ${TRP.length} reclamados.`:"Inscríbete en el equipo de México para empezar a ganarlos."} Cada premio se reclama una sola vez.</p>${trnPz().map(r=>{const c=!!TRN.cl[r.id],a=A.has(r.id);return`<div class="tm ${a&&!c?"me":""}" style="opacity:${c?.6:a?1:.78}"><span style="flex:2"><b style="min-width:0;color:${c?"#7dff9c":a?"#ffd86b":"#cfd6ff"};text-align:left">${c?"✔ ":a?"🎁 ":"🔒 "}${(c||a||(U&&U.admin))?r.t:"Premio secreto"}</b><br><small class="mut">${(c||a||(U&&U.admin))?trnRw(r):"Se desbloquea al lograr un objetivo del torneo"}</small></span><span style="flex:0 0 auto;min-width:0">${c?"Reclamado":a?`<button class="go" data-act="tclaim" data-id="${r.id}">RECLAMAR</button>`:"Bloqueado"}</span></div>`}).join("")}</section>`}
+/* ---------- v22: los premios se entregan solos al lograrlos ---------- */
+{const tries={};setInterval(()=>{try{if(!U||!db||TRN.test||TRN.busy||!TRN.clOk||!TRN.E||!TRN.st||!trnVis())return;const A=trnAch();for(const r of trnPz()){if(A.has(r.id)&&!(TRN.cl||{})[r.id]&&(tries[r.id]||0)<3){tries[r.id]=(tries[r.id]||0)+1;trnClaim(r.id);return}}}catch(e){console.error(e)}},4000)}
 /* ---------- ver el mazo de un participante ---------- */
 function trnDeckView(k){const p=TRN.E.P[k];let dk=[];try{dk=p.uid&&p.dk&&Object.keys(p.dk).length?deckOf({deck:p.dk}):trnDeckFor(p)}catch(e){}
  let o=document.getElementById("tdk");if(!o){o=document.createElement("div");o.id="tdk";o.style.cssText="position:fixed;inset:0;z-index:2147482600;background:#050816f2;overflow:auto;padding:18px;color:#fff;font:600 16px Rajdhani,sans-serif";document.body.appendChild(o)}
@@ -4235,7 +4238,7 @@ setInterval(()=>{try{const now=Date.now(),rv=tqRevealed(),k=(now>=tqRegEnd()?1:0
   else if(my&&my.pending)s=rd>0?`<div class="twt" style="margin:10px 0 0">Las inscripciones cerraron y no se te asignó una nación.</div>`:`<div class="twt" style="margin:10px 0 0"><b style="font-size:20px;color:#ffd86b">⏳ Inscrito · esperando nación</b><div class="mut">El administrador te asignará nación y lugar antes de iniciar.</div></div>`;
   else s=rd==0?`<div class="twt" style="margin:10px 0 0"><b style="font-size:20px;color:#ffd86b">📝 Aún no estás inscrito</b><div class="mut">Entra a «Inscripción» para validar tu mazo y apuntarte.</div></div>`:`<div class="mut" style="margin-top:10px">Las inscripciones ya cerraron: puedes seguir el torneo desde aquí.</div>`;
   let ad="";if(U.admin){const real=st.real||{},as=Object.keys(real).filter(k=>k[0]!="w"&&real[k]).length;ad=`<div class="tcg"><div><b>${pendList().length}</b><small>inscritos pendientes</small></div><div><b>${as}</b><small>jugadores asignados</small></div><div><b>${TRN.open?"Sí":"No"}</b><small>liberado a los usuarios</small></div></div>`}
-  return`<section class="pn"><h2 style="margin-top:0">🌍 Torneo Mundial · Temporada 1</h2><p class="mut" style="margin:0">20 naciones · 120 duelistas · ${typeof tnRealTxt=="function"?tnRealTxt():""}</p><p style="font-size:21px;margin:8px 0 0"><b>${phase}</b></p>${s}${tqClockBox()}${ad}${tqAdminReady()}</section>`+(typeof trnNextCard=="function"?trnNextCard():"")}
+  return`<section class="pn"><h2 style="margin-top:0">🌍 Torneo Mundial · Temporada 1</h2><p class="mut" style="margin:0">20 naciones · 120 duelistas · ${typeof tnRealTxt=="function"?tnRealTxt():""}</p><p style="font-size:21px;margin:8px 0 0"><b>${phase}</b></p>${s}${tqClockBox()}${ad}${tqAdminReady()}</section>`+(typeof trnPlayBig=="function"?trnPlayBig():"")}
 
  function trnHub(){const st=TRN.st,rd=st.rd||0,my=tnMyNat(),mi=trnMine(),reg=!!my;
   const pd=rd>=1&&rd<=TNMAX&&mi.cur&&!TRN.res[mi.cur.id+"_"+U.uid];
@@ -4463,6 +4466,21 @@ var CCE={};
   const lab=I.k=="wait"?`⏳ JUGAR PRÓXIMA PARTIDA · abre en ${cdT(I.o)}`:I.k=="open"?"▶ JUGAR PRÓXIMA PARTIDA":I.k=="done"?"✔ Duelo ya jugado":"⌛ Plazo terminado";
   return`<section class="pn" style="border-color:#ffd86b88"><b style="color:#ffd86b;font-size:20px">⏭ Próxima partida · Ronda ${I.r} · ${esc(TNR[I.r])}</b><div style="margin:6px 0">⚔️ vs ${vsTxt(d)}</div><div style="margin:6px 0">${ln}</div><button class="${I.k=="open"?"go":""}" data-act="tnext" style="width:100%">${lab}</button>${coord?coordPanel(I):""}${I.k=="done"?nxl:""}</section>`}
  window.trnNextCard=function(){try{return nextCard(nextInfo(),true)}catch(e){console.error(e);return""}};
+ {const st=document.createElement("style");st.textContent=".pbig{display:flex;align-items:center;gap:18px;width:100%;box-sizing:border-box;text-align:left;margin:12px 0;padding:22px 24px;border-radius:20px;border:2px solid #ffd86b;background:linear-gradient(135deg,#7a1f1f,#2a0d3d);color:#fff;cursor:pointer;box-shadow:0 0 28px #ffd86b55}.pbig.off{opacity:.75;border-color:#8a8fb0;background:linear-gradient(135deg,#2c3150,#171a2e);box-shadow:none;cursor:default}.pbig .pi{flex:0 0 auto;width:84px;height:84px;border-radius:50%;background:#ffd86b;color:#3a1200;font-size:44px;display:flex;align-items:center;justify-content:center;padding-left:7px}.pbig.off .pi{background:#8a8fb0;padding-left:0}.pbig .pt{font-size:38px;font-weight:900;letter-spacing:.04em;color:#ffd86b;line-height:1.1}.pbig .pv{font-size:22px;margin-top:6px}.pbig .ps{font-size:15px;opacity:.85;margin-top:4px}.pbig:not(.off){animation:pbp 1.8s ease-in-out infinite}@keyframes pbp{50%{box-shadow:0 0 46px #ffd86bcc}}@media(max-width:600px){.pbig{padding:16px;gap:12px}.pbig .pi{width:60px;height:60px;font-size:30px}.pbig .pt{font-size:27px}.pbig .pv{font-size:18px}}";document.head.appendChild(st)}
+ window.trnPlayBig=function(){try{const I=nextInfo();if(!I||I.k=="none"||I.k=="end")return"";
+  const box=(cls,ic,t,v,sub)=>`<button class="pbig ${cls}" data-act="tnext"><span class="pi">${ic}</span><span><div class="pt">${t}</div><div class="pv">${v}</div><div class="ps">${sub}</div></span></button>`;
+  if(I.k=="pre")return box("off","⏳","JUGAR PARTIDA","El torneo todavía no inicia","Aquí verás contra quién juegas en cuanto empiece.");
+  if(I.k=="free")return box("off","⏭","SIN DUELO","En esta ronda no te toca partida","Espera la siguiente ronda.");
+  const d=I.d,o=d.opps,vs=d.tri?o.map(x=>x.flag+" <b>"+esc(x.name)+"</b>").join(" y "):o[0].flag+" <b>"+esc(o[0].name)+"</b>",
+   pais=d.tri?o.map(x=>esc(x.nat)).join(" y "):esc(o[0].nat),ty=d.tri?"Partida de 3":(o[0].real?"👤 Usuario real":"🤖 NPC"),
+   head=`Ronda ${I.r} · ${esc(TNR[I.r])}`;
+  const info=`Vas contra: ${vs}`,sub=`País: <b>${pais}</b> · ${ty} · ${head}`;
+  let h;
+  if(I.k=="open")h=box("","▶","JUGAR PARTIDA",info,sub);
+  else if(I.k=="done")h=box("off","✔",d.rep.w?"🏆 YA GANASTE":"YA JUGASTE",info,sub);
+  else if(I.k=="wait")h=box("off","🔒","SE ABRE EN "+cdT(I.o),info,sub);
+  else h=box("off","⌛","PLAZO TERMINADO",info,sub);
+  return h+(I.k=="open"?coordPanel(I):"")}catch(e){console.error(e);return""}};
 
  /* ---- página de calendario ---- */
  window.trnCalPage=function(){const st=TRN.st,rd=st.rd||0,sc=st.sc||{},mi=trnMine();
