@@ -495,8 +495,8 @@ function end(win){if(G.over)return;G.over=1;G.busy=1;if(!G.specDone)reportResult
 async function startTurn(p){G.t=p;G.tg=NX(p);G.tst=Date.now();G.n++;G.mv=2+((P[p]&&P[p].xm>0)?(P[p].xm--,1):0);G.atk=0;clr();G.busy=1;G.bw=1;hud();await bn(p?(G.n3?"TURNO DE "+NAME(p).toUpperCase():"TURNO DEL RIVAL"):"TU TURNO");G.bw=0;if(G.over)return;if(cardless(p)){if(G.n3){await elimP(p);await chk3();if(!G.over)await startTurn(NX(p))}else end(p==1);return}if(p||G.sim3){if(ON.on)rxPump();else await npc()}else{G.busy=0;hud()}}
 async function npc2(){await W(600);const me=P[1],op=P[0];let mv=Math.max(2,G.mv|0),NPA=0;
 while(mv>0&&!G.over){const hs=me.hand;let best=null,bs=0;
-if(G.n>ATKN()&&!NPA)for(const a of me.A.filter(c=>c&&fxCanAtk(c))){const cs=[0,1,2].filter(i=>op.A[i]||op.D[i]);for(const col of cs.length?cs:[null]){const r=calc(a,col),s=r.ev.reduce((t,x)=>t+(x.s?400:x.k?1500+x.c.a:x.x),0)+r.lp*1.5;if((r.lp>0||r.ev.some(x=>x.k))&&s>bs){bs=s;best={a,col}}}}
-if(best&&!(STORY.cur&&STORY.cur.err&&Math.random()*100<STORY.cur.err)){TLV.on&&txl({t:"atk",i:best.a.i,c:best.col,m:best.a.mode||null});await attack(best.a,best.col);NPA=1;G.atk=1;mv--;if(G.over)return;hud();await W(400);continue}
+if(G.n>ATKN()&&!NPA)for(const a of me.A.filter(c=>c&&fxCanAtk(c))){const cs=[0,1,2].filter(i=>op.A[i]||op.D[i]);for(const col of cs.length?cs:[null]){const r=calc(a,col),s=r.ev.reduce((t,x)=>t+(x.s?400:x.k?1500+x.c.a:x.x),0)+r.lp*1.5;if((r.lp>0||r.ev.some(x=>x.k)||(STORY.cur&&STORY.cur.tourn&&r.ev.some(x=>x.x>0)))&&s>bs){bs=s;best={a,col}}}}
+if(best&&!(STORY.cur&&STORY.cur.err&&!STORY.cur.tourn&&Math.random()*100<STORY.cur.err)){TLV.on&&txl({t:"atk",i:best.a.i,c:best.col,m:best.a.mode||null});await attack(best.a,best.col);NPA=1;G.atk=1;mv--;if(G.over)return;hud();await W(400);continue}
 let did=0;
 if(hs.length<=2&&me.deck.length){TLV.on&&txl({t:"draw"});await takeCards(1);did=1}
 else if(hs.length){const nd=me.A.findIndex((c,i)=>c&&!me.D[i]);
@@ -1474,9 +1474,9 @@ async function NS(s,c,pos,i){if(i==null)i=AR(s,pos).indexOf(null);ON.npcRun&&txn
 function txn(m){if(!ON.on)return;m.n=ON.seq++;m.by=String(ON.npcSeat);D("matches",ON.mid).collection("moves").doc(String(m.n).padStart(5,"0")).set(m).catch(()=>toast("Problema de conexión"))}
 async function npc3(){await W(600);const s=G.t,me=P[s];let mv=Math.max(2,G.mv|0),NPA=0;
 while(mv>0&&!G.over&&!me.out){const hs=me.hand,opps=P.map((_,i)=>i).filter(i=>i!==s&&alive(i));let best=null,bs=0;
-if(G.n>ATKN()&&!NPA)for(const a of me.A.filter(c=>c&&fxCanAtk(c))){for(const o of opps){G.tg=o;const op=P[o],cs=[0,1,2].filter(i=>op.A[i]||op.D[i]);for(const col of cs.length?cs:[null]){const r=calc(a,col),sc=r.ev.reduce((t,x)=>t+(x.s?400:x.k?1500+x.c.a:x.x),0)+r.lp*1.5+(op.lp<3000?900:0)+(o==0?150:0);if((r.lp>0||r.ev.some(x=>x.k))&&sc>bs){bs=sc;best={a,col,o}}}}}
+if(G.n>ATKN()&&!NPA)for(const a of me.A.filter(c=>c&&fxCanAtk(c))){for(const o of opps){G.tg=o;const op=P[o],cs=[0,1,2].filter(i=>op.A[i]||op.D[i]);for(const col of cs.length?cs:[null]){const r=calc(a,col),sc=r.ev.reduce((t,x)=>t+(x.s?400:x.k?1500+x.c.a:x.x),0)+r.lp*1.5+(op.lp<3000?900:0)+(o==0?150:0);if((r.lp>0||r.ev.some(x=>x.k)||(STORY.cur&&STORY.cur.tourn&&r.ev.some(x=>x.x>0)))&&sc>bs){bs=sc;best={a,col,o}}}}}
 G.tg=NX(s);
-if(best&&!(STORY.cur&&STORY.cur.err&&Math.random()*100<STORY.cur.err)){G.tg=best.o;ON.npcRun&&txn({t:"atk",i:best.a.i,c:best.col,m:best.a.mode||null,tp:ABS(G.tg)});await attack(best.a,best.col);NPA=1;G.atk=1;mv--;if(G.over)return;hud();await W(400);continue}
+if(best&&!(STORY.cur&&STORY.cur.err&&!STORY.cur.tourn&&Math.random()*100<STORY.cur.err)){G.tg=best.o;ON.npcRun&&txn({t:"atk",i:best.a.i,c:best.col,m:best.a.mode||null,tp:ABS(G.tg)});await attack(best.a,best.col);NPA=1;G.atk=1;mv--;if(G.over)return;hud();await W(400);continue}
 let did=0;
 if(hs.length<=2&&me.deck.length){ON.npcRun&&txn({t:"draw"});await takeCards(s);did=1}
 else if(hs.length){const nd=me.A.findIndex((c,i)=>c&&!me.D[i]);
