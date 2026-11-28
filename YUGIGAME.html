@@ -2696,13 +2696,14 @@ function trnDeckFor(p){
 function trnEngine(st){if(!TN.G0)TN.G0=TN.G.map(a=>a.slice());{const GD=tnGrDec(st&&st.grp);TN.G=tnGrOk(GD)?GD:TN.G0}
  const rd=st.rd||0,real=st.real||{},res=st.res||{},cl=st.cl||{},N=TN.N,NI={};N.forEach((n,i)=>NI[n[0]]=i);
  const hs=k=>rlSeed("trnh|"+k)(),P={};
- N.forEach((n,ni)=>{for(let s=0;s<6;s++){const d=TN.ro(n[0],s),rl=n[0]=="mx"?real[s]:real[n[0]+"_"+s];P[ni+":"+s]={k:ni+":"+s,ni,s,name:rl?rl.name:d.n,lv:rl?(trnIsAuto(rl.name)?10:7):d.lv,th:d.th,uid:rl&&!trnIsAuto(rl.name)?rl.uid:null,dk:rl&&!trnIsAuto(rl.name)?rl.deck:null,auto:!!(rl&&trnIsAuto(rl.name)),sig:n[0]=="jp"&&s<2}}});
+ N.forEach((n,ni)=>{for(let s=0;s<6;s++){const d=TN.ro(n[0],s),rl=n[0]=="mx"?real[s]:real[n[0]+"_"+s];P[ni+":"+s]={k:ni+":"+s,ni,s,name:rl?rl.name:d.n,lv:rl?(trnIsAuto(rl.name)?10:7):d.lv,th:d.th,uid:rl&&!trnIsAuto(rl.name)?rl.uid:null,dk:rl&&!trnIsAuto(rl.name)?rl.deck:null,auto:!!(rl&&trnIsAuto(rl.name)),from:rl&&rl.from||0,nlv:d.lv,sig:n[0]=="jp"&&s<2}}});
  /* jugador automático: sus rivales NPC de la Fase 1 (mismo lugar en las otras 3 naciones de su grupo) son de nivel normal (4-6) */
  Object.values(P).filter(a=>a.auto).forEach(a=>{const g=TN.G.find(x=>x.includes(N[a.ni][0]));if(g)g.forEach(c=>{const q=P[NI[c]+":"+a.s];if(q&&q!==a&&!q.uid&&!q.auto)q.lv=Math.max(4,Math.min(6,q.lv))})});
  const M=[],BR={},MX=NI.mx;
  const rep=(m,k)=>{const p=P[k];if(!p.uid)return;const e=res[m.id+"_"+p.uid];return e&&(cl[m.r]==null||e.ts<=cl[m.r])?e.w:undefined};
- const sim=m=>{const a=P[m.a],b=P[m.b];return rlSeed(SIMSALT+"trnm|"+m.id)()<1/(1+Math.exp(-(a.lv-b.lv)*.5))?m.a:m.b};
- const solve=m=>{const A=P[m.a],B=P[m.b],closed=rd>m.r;const ow=(st.ov||{})[m.id];if(ow&&(ow==m.a||ow==m.b))return ow;if(m.r<=3&&A.auto!==B.auto&&!(A.auto?B:A).uid)return A.auto?m.a:m.b;if(!A.uid&&!B.uid)return sim(m);const ra=rep(m,m.a),rb=rep(m,m.b);
+ const ef=(k,r)=>{const p=P[k];return p.from>r?{...p,uid:null,lv:p.nlv}:p};
+ const sim=m=>{const a=ef(m.a,m.r),b=ef(m.b,m.r);return rlSeed(SIMSALT+"trnm|"+m.id)()<1/(1+Math.exp(-(a.lv-b.lv)*.5))?m.a:m.b};
+ const solve=m=>{const A=ef(m.a,m.r),B=ef(m.b,m.r),closed=rd>m.r;const ow=(st.ov||{})[m.id];if(ow&&(ow==m.a||ow==m.b))return ow;if(m.r<=3&&A.auto!==B.auto&&!(A.auto?B:A).uid)return A.auto?m.a:m.b;if(!A.uid&&!B.uid)return sim(m);const ra=rep(m,m.a),rb=rep(m,m.b);
   if(A.uid&&B.uid){const sa=ra===true?1:ra===false?-1:0,sb=rb===true?1:rb===false?-1:0,sc=sa-sb;if(!(sa&&sb)&&!closed)return null;return sc>0?m.a:sc<0?m.b:sim(m)}
   const re=A.uid?m.a:m.b,ot=A.uid?m.b:m.a,rr=A.uid?ra:rb;if(rr===true)return re;if(rr===false)return ot;return closed?ot:null};
  const mk=(r,ph,a,b,tag)=>{const m={id:ph+"."+r+"."+a+"."+b,r,ph,a,b,tag:tag||""};m.w=solve(m);(BR[r]=BR[r]||[]).push(m);M.push(m);return m};
@@ -2726,7 +2727,7 @@ function trnEngine(st){if(!TN.G0)TN.G0=TN.G.map(a=>a.slice());{const GD=tnGrDec(
      if(rd>=9){const W9=E.r8.map(m=>m.w).sort(byS);E.tri=[[0,5,6],[1,4,7],[2,3,8]].map(x=>x.map(i=>W9[i]));
       /* partida de 3: cada jugador real juega un duelo de 3 contra los otros dos; avanzan 2 de 3 */
       const mk3=(r,mem,i)=>{const m={id:"3."+r+".tri"+i,r,ph:3,tag:"TRI",mem,a:mem[0],b:mem[1],c:mem[2]},closed=rd>r,sc={};let pend=false;
-       mem.forEach(k=>{const p=P[k];if(p.uid){const e=res[m.id+"_"+p.uid];if(e&&(cl[r]==null||e.ts<=cl[r]))sc[k]=4-(+e.p||(e.w?1:3));else if(closed)sc[k]=-1;else pend=true}else sc[k]=1.2+(p.lv-7)*.18+(rlSeed(SIMSALT+"tri|"+m.id+"|"+k)()-.5)*1.6});
+       mem.forEach(k=>{const p=ef(k,r);if(p.uid){const e=res[m.id+"_"+p.uid];if(e&&(cl[r]==null||e.ts<=cl[r]))sc[k]=4-(+e.p||(e.w?1:3));else if(closed)sc[k]=-1;else pend=true}else sc[k]=1.2+(p.lv-7)*.18+(rlSeed(SIMSALT+"tri|"+m.id+"|"+k)()-.5)*1.6});
        m.sc=sc;m.rank=(st.ov&&st.ov[m.id]&&st.ov[m.id].length==3)?st.ov[m.id]:pend?null:mem.slice().sort((x,y)=>sc[y]-sc[x]||byS(x,y));m.adv=m.rank?m.rank.slice(0,2):null;(BR[r]=BR[r]||[]).push(m);M.push(m);return m};
       E.triM=E.tri.map((x,i)=>mk3(9,x,i));
       if(rd>9){E.fin=E.triM.flatMap(m=>m.adv).sort(byS);
@@ -4881,4 +4882,33 @@ function trnWithSc(st){return(st&&st.sc===undefined)?Object.assign({},st,{sc:TRN
 /* ===== v23 · jugador automático (Octavio Parga): lo juega el sistema, nivel 10, gana todos sus duelos de la Fase 1 contra NPC de nivel normal ===== */
 const TRN_AUTO=["octavio parga"];
 function trnIsAuto(n){const s=String(n||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();return TRN_AUTO.some(a=>a.split(" ").every(w=>s.includes(w)))}
+
+/* ===== v24 · administrador: incluir a un usuario en el torneo (aunque ya haya iniciado) y elegir su nación/grupo y lugar ===== */
+const TIN={users:null};
+{const _a=trnAsg;trnAsg=function(){const h=_a.apply(this,arguments);if(!h||!(U&&U.admin)||TRN.test||!TRN.st)return h;const rd=TRN.st.rd||0;
+ return h+`<section class="pn" style="border-color:#52e0ff88"><h3 style="margin-top:0">➕ Incluir a un usuario en el torneo</h3><p class="mut" style="margin-top:0">Agrega a cualquier usuario aprobado, se haya inscrito o no, aunque el torneo ya haya iniciado. Tú eliges la <b>nación</b> (el grupo lo define la nación) y el <b>lugar</b>; ocupará el sitio de un NPC.${rd>0?" Como el torneo ya empezó, jugará desde la <b>ronda "+rd+"</b>: las rondas anteriores se quedan como estaban (resueltas por el NPC al que reemplaza).":""}</p><button class="go" data-act="tinc">➕ Incluir usuario</button></section>`}}
+Object.assign(ACT,{async tinc(){if(!U||!U.admin||!db||TRN.test||!TRN.st)return;
+ if(!TIN.users){try{const s=await Co("users").get();TIN.users=s.docs.map(d=>({uid:d.id,...d.data()})).filter(u=>u.name&&(!u.status||u.status=="approved"||u.nk===ADMIN_NK)).sort((a,b)=>String(a.name).localeCompare(String(b.name)))}catch(e){return toast("No se pudo cargar la lista de usuarios")}}
+ const real0=TRN.st.real||{},rd0=TRN.st.rd||0,inT={};Object.entries(real0).forEach(([k,x])=>{if(x&&x.uid)inT[x.uid]=k});
+ const us=TIN.users.filter(u=>!inT[u.uid]||inT[u.uid][0]=="w");if(!us.length)return toast("Todos los usuarios ya están en el torneo");
+ const nat=TN.N.slice().sort((a,b)=>(a[0]=="mx"?-1:0)-(b[0]=="mx"?-1:0)),gl=nk=>"ABCDE"[TN.G.findIndex(g=>g.includes(nk))]||"?",rk=(nk,i)=>nk=="mx"?String(i):nk+"_"+i;
+ const slots=nk=>[0,1,2,3,4,5].map(i=>{const r=((TRN.st||{}).real||{})[rk(nk,i)];return`<option value="${i}" ${r?"disabled":""}>#${i+1}${nk=="mx"&&i==0?" (capitán)":""} · ${r?"ocupado por "+esc(r.name):"reemplaza a "+esc(TN.ro(nk,i).n)}</option>`}).join("");
+ const o=tModal(`<h3 style="margin:0 0 8px;color:#ffd86b">➕ Incluir usuario en el torneo</h3>${rd0>0?`<p class="mut" style="margin:0 0 8px">El torneo ya está en la ronda ${rd0}: jugará desde esa ronda.</p>`:""}
+  <label>Usuario</label><select id="ti_u" style="max-width:100%">${us.map(u=>`<option value="${esc(u.uid)}">${esc(u.name)}${inT[u.uid]?" (inscrito, pendiente)":""}</option>`).join("")}</select>
+  <label>Nación y grupo</label><select id="ti_n" style="max-width:100%">${nat.map(n=>`<option value="${n[0]}">${n[2]} ${n[1]} · Grupo ${gl(n[0])}</option>`).join("")}</select>
+  <label>Lugar</label><select id="ti_s" style="max-width:100%">${slots("mx")}</select>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="go" id="ti_ok">Incluir</button><button id="ti_x">Cancelar</button></div>`);
+ const q=s=>o.querySelector(s),fix=()=>{const ss=q("#ti_s");ss.innerHTML=slots(q("#ti_n").value);const f=[...ss.options].find(x=>!x.disabled);if(f)ss.value=f.value};
+ fix();q("#ti_n").onchange=fix;q("#ti_x").onclick=tClose;
+ q("#ti_ok").onclick=async()=>{const uid=q("#ti_u").value,nk=q("#ti_n").value,si=q("#ti_s").value;if(!uid||si===""||q("#ti_s").selectedOptions[0].disabled)return toast("Elige usuario, nación y un lugar libre");
+  const u=TIN.users.find(x=>x.uid==uid),ck=trnCheck(u&&u.col&&u.col.deck);
+  if(!ck.ok&&!confirm("El mazo de "+u.name+" no cumple las reglas del torneo:\n"+ck.msgs[0]+"\n\nSi lo incluyes, no podrá jugar hasta arreglarlo. ¿Incluirlo de todos modos?"))return;
+  const tk=rk(nk,+si),ref=D("torneo","s1");q("#ti_ok").disabled=true;
+  try{let rdj=0;await db.runTransaction(async tx=>{const s=await tx.get(ref),st=s.data()||{},real=st.real||{},rd=st.rd||0;rdj=rd;
+    if(real[tk])throw"Ese lugar ya está ocupado";let pk=null;for(const k in real){if(real[k]&&real[k].uid==uid){if(k[0]=="w")pk=k;else throw"Ese usuario ya juega en el torneo"}}
+    const us2=await tx.get(D("users",uid));if(!us2.exists)throw"No se encontró al usuario";const d=us2.data()||{};
+    const e={uid,name:d.name||u.name,deck:(d.col&&d.col.deck)||{},ts:Date.now()};if(rd>0)e.from=rd;
+    const up={["real."+tk]:e};if(pk)up["real."+pk]=FV.delete();tx.update(ref,up)});
+   toast("✅ "+u.name+" incluido en "+TN.N.find(n=>n[0]==nk)[1]+" · Grupo "+gl(nk)+(rdj>0?" · juega desde la ronda "+rdj:""),6000);tClose()}
+  catch(e){console.error(e);q("#ti_ok")&&(q("#ti_ok").disabled=false);toast(typeof e=="string"?e:"No se pudo incluir al usuario",6000)}}}});
 </script></body></html>
