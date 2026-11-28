@@ -696,7 +696,7 @@ e.onclick=ev=>{const b=ev.target.closest("[data-m]");if(!b)return;b.dataset.m=="
 else if(OUT){const e=document.createElement("div");e.className="ch";e.innerHTML=`Esperando respuesta de <b>${esc(OUT.name)}</b>…<div class="row"><button class="ghost" data-m="c">CANCELAR</button></div>`;e.onclick=()=>{D("challenges",OUT.id).update({status:"cancelled"}).catch(()=>{});OUT=null;showInc()};mdl.appendChild(e)}}
 function declineCh(c){INC=INC.filter(x=>x.id!=c.id);showInc();D("challenges",c.id).update({status:"declined"}).catch(()=>{})}
 async function acceptCh(c){INC=INC.filter(x=>x.id!=c.id);showInc();if(ON.on&&!G.over){D("challenges",c.id).update({status:"busy"}).catch(()=>{});return}if(ON.on)cleanupOnline();
-if(dn(U.col)!=30){toast("Arma tu mazo de 30 cartas primero");return showApp("col")}if(c.tm){const ck=trnCheck(U.col&&U.col.deck);if(!ck.ok){D("challenges",c.id).update({status:"declined"}).catch(()=>{});toast("Tu mazo no cumple las reglas del torneo: "+ck.msgs[0],7000);return showApp("col")}}const fu=await D("users",c.from).get(),fd=(fu.data()||{}).col;if(!fd||dn(fd)!=30){D("challenges",c.id).update({status:"declined"}).catch(()=>{});return toast("El retador no tiene un mazo de 30 cartas")}const m={a:c.from,b:c.to,an:c.fromName,bn:c.toName,decks:{a:deckOf(fd),b:deckOf(U.col)},first:"a",status:"playing",beat_a:Date.now(),beat_b:Date.now(),...(c.tm?{tm:c.tm}:{})};
+if(dn(U.col)!=30){toast("Arma tu mazo de 30 cartas primero");return showApp("col")}if(c.tm){const ck=trnCheck(U.col&&U.col.deck);if(!ck.ok){D("challenges",c.id).update({status:"declined"}).catch(()=>{});toast("Primero actualiza tu mazo en Colección: no cumple las reglas del torneo. "+ck.msgs[0],8000);return showApp("col")}}const fu=await D("users",c.from).get(),fd=(fu.data()||{}).col;if(c.tm&&fd&&!trnCheck(fd.deck).ok){D("challenges",c.id).update({status:"declined"}).catch(()=>{});return toast("El mazo de tu rival ya no cumple las reglas del torneo: tiene que actualizarlo primero",7000)}if(!fd||dn(fd)!=30){D("challenges",c.id).update({status:"declined"}).catch(()=>{});return toast("El retador no tiene un mazo de 30 cartas")}const m={a:c.from,b:c.to,an:c.fromName,bn:c.toName,decks:{a:deckOf(fd),b:deckOf(U.col)},first:"a",status:"playing",beat_a:Date.now(),beat_b:Date.now(),...(c.tm?{tm:c.tm}:{})};
 try{await db.runTransaction(async tx=>{const r=await tx.get(D("challenges",c.id));if(!r.exists||r.data().status!="pending")throw"GONE";tx.set(D("matches",c.id),m);tx.update(D("challenges",c.id),{status:"accepted",matchId:c.id})});startOnline(c.id,"b",m)}catch(e){toast(e==="GONE"?"El reto ya no está disponible":"No se pudo aceptar el reto")}}
 async function challenge(id){if(!onlineOK())return toast("🔒 El modo en línea se desbloquea al completar el tutorial y el siguiente duelo de la historia",5000);if(dn(U.col)!=30){toast("Arma tu mazo de 30 cartas primero");return showApp("col")}id=(id||"").trim();if(!id)return toast("Escribe el ID o el nombre del rival");if(OUT)return toast("Ya tienes un reto pendiente");
 try{const u=await resolveUser(id);if(!u)return toast("No existe un jugador con ese ID o nombre");id=u.uid;if(id==U.uid)return toast("Ese eres tú");const inc=INC.find(c=>c.from==id);if(inc)return acceptCh(inc);
@@ -2743,7 +2743,7 @@ function trnEngine(st){if(!TN.G0)TN.G0=TN.G.map(a=>a.slice());{const GD=tnGrDec(
 /* ===== MODO TORNEO · pantalla, inscripción, duelos y administración ===== */
 HM_TAB.trn="trn";
 const TRN={st:null,res:{},cl:{},E:null,tab:"res",rs:0,pf:"mx",u:[],open:false,cur:null,last:0,err:null,busy:0};
-const trnVis=()=>!!(U&&(U.admin||TRN.open));
+const trnVis=()=>!!(U&&(U.admin||TRN.open||!!((TRN.raw||TRN.st||{}).ready)));
 const tnP=k=>{const p=TRN.E.P[k];return TN.N[p.ni][2]+" "+esc(p.name)+(p.uid?" ⭐":"")};
 {const st=document.createElement("style");st.textContent=`.tt{width:100%;border-collapse:collapse;font-size:17px}.tt th{color:#ffd86b;text-align:left;font-weight:600;padding:4px 8px}.tt td{padding:6px 8px;border-top:1px solid #ffffff1c}.tt tr.mx td{background:#2bff8a1f}.tt tr.q td:first-child{box-shadow:inset 3px 0 #7dff9c}.tm{display:flex;align-items:center;gap:8px;padding:8px 10px;margin:5px 0;border-radius:10px;background:#ffffff0c;font-size:16px;flex-wrap:wrap}.tm.me{outline:1.5px solid #ffd86b;background:#ffd86b18}.tm>span{flex:1;min-width:130px}.tm>span:last-of-type{text-align:right}.tm b{min-width:78px;text-align:center;color:#cfd6ff}.tm .w{color:#7dff9c;font-weight:700}.ttabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.ttabs button{background:#ffffff12;border:1.5px solid #ffffff2a;color:#fff;border-radius:999px;padding:8px 16px;font:700 16px Rajdhani,sans-serif;cursor:pointer}.ttabs button.on{background:linear-gradient(#ffd86b,#e0a823);color:#1a1200;border-color:#ffd86b}.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}.tbox{background:#ffffff0a;border:1px solid #ffffff22;border-radius:12px;padding:10px 12px}.tbox h4{margin:0 0 6px;color:#ffd86b}.trule li{margin:4px 0}.terr{color:#ff9a9a;margin:8px 0}`;document.head.appendChild(st)}
 /* ---------- datos en vivo ---------- */
@@ -2838,7 +2838,7 @@ function trnPlay(mid){const E=TRN.E,st=TRN.st;if(!E||!U||!st)return;const m=E.M.
  if(m.r!=E.rd)return toast("Ese partido ya no está abierto o el plazo terminó");
  const mem=m.tag=="TRI"?m.mem:[m.a,m.b];if(!mem.some(k=>E.P[k].uid==U.uid))return;
  if(TRN.res[mid+"_"+U.uid])return toast("Ya registraste el resultado de este partido");
- const ck=trnCheck(U.col.deck);if(!ck.ok){toast("Tu mazo ya no cumple las reglas: "+ck.msgs[0],7000);return showApp("col")}
+ const ck=trnCheck(U.col.deck);if(!ck.ok){toast("Primero actualiza tu mazo en Colección: ya no cumple las reglas del torneo. "+ck.msgs[0],8000);return showApp("col")}
  const gh=(o,L)=>{let d=null;if(o.uid&&o.dk&&Object.keys(o.dk).length){try{d=deckOf({deck:o.dk})}catch(e){}}return d&&d.length==30?d:trnDeckFor({...o,lv:L})};
  if(m.tag=="TRI"){const ot=m.mem.filter(k=>E.P[k].uid!=U.uid).map(k=>E.P[k]),Ls=ot.map(o=>o.uid?7:o.lv);
   cleanupOnline();$("#ov").style.display="none";ON.my=0;STORY.cur={id:"_t",name:"Partida de 3",err:Math.round(Ls.reduce((a,L)=>a+(10-L)*5.5,0)/Ls.length),tourn:1,trio:1};TRN.cur={mid};
@@ -4206,7 +4206,7 @@ function tqClockBox(){const rd=(TRN.st||{}).rd||0;if(rd>0)return"";const e=tqReg
  if(now<e)return`<div class="twt"><b style="font-size:19px;color:#ffd86b">⏳ Inscripciones abiertas hasta el ${esc(tqLbl(e))}</b><div class="tqbig"><span class="tqclk" data-to="${e}">${tqFmt(e-now)}</span></div><div class="mut">Tiempo restante para inscribirte (hora de México).</div></div>`;
  return`<div class="twt"><b style="font-size:19px;color:#ff9a9a">🔒 Inscripciones cerradas</b><div class="mut">El límite fue el ${esc(tqLbl(e))}.</div></div>`}
 function tqHidBox(){const r=tqRevAt(),now=Date.now();return`<div class="twt"><b style="font-size:20px;color:#ffd86b">🎲 ¡Estás inscrito! Tu grupo se mostrará pronto</b><div class="mut">Lo verás el ${esc(tqLbl(r))}, o antes si el administrador lo marca listo.</div>${now<r?`<div class="tqbig"><span class="tqclk" data-to="${r}">${tqFmt(r-now)}</span></div>`:""}</div>`}
-function tqAdminReady(){if(!U||!U.admin)return"";const on=!!tqRaw().ready,r=tqRevAt();return`<div class="twt"><b>👁 Grupos visibles para los jugadores: ${tqRevealed()?"SÍ":"NO"}</b><div class="mut">Se muestran solos el ${esc(tqLbl(r))}${on?" · ya está marcado listo":""}. También puedes mostrarlos ahora mismo.</div><div class="tb" style="margin:8px 0 0;gap:10px;flex-wrap:wrap"><button class="${on?"":"go"}" data-act="tqready">${on?"↩ Volver a ocultar los grupos":"✅ Marcar listo: mostrar grupos ahora"}</button></div></div>`}
+function tqAdminReady(){if(!U||!U.admin)return"";const on=!!tqRaw().ready,r=tqRevAt();return`<div class="twt"><b>👁 Grupos visibles para los jugadores: ${tqRevealed()?"SÍ":"NO"}</b><div class="mut">Se muestran solos el ${esc(tqLbl(r))}${on?" · ya está marcado listo":""}. También puedes mostrarlos ahora mismo.</div><div class="tb" style="margin:8px 0 0;gap:10px;flex-wrap:wrap"><button class="${on?"":"go"}" data-act="tqready">${on?"↩ Volver a ocultar los grupos":"✅ LISTO: abrir menú y empezar Ronda 1"}</button></div></div>`}
 {const st=document.createElement("style");st.textContent=".tqbig{font-size:36px;font-weight:800;color:#ffd86b;font-variant-numeric:tabular-nums;letter-spacing:.05em;margin:6px 0 2px}";document.head.appendChild(st)}
 setInterval(()=>{try{const now=Date.now(),rv=tqRevealed(),k=(now>=tqRegEnd()?1:0)+(rv?2:0);document.querySelectorAll(".tqclk").forEach(e=>{e.textContent=tqFmt(+e.dataset.to-now)});
  if(TRN._qv===false&&rv&&U&&!U.admin){const m=tnMyNat();if(m&&m.nk)toast("🎉 ¡Ya puedes ver tu grupo y tu selección! Entra a Inscripción.",8000)}
@@ -4321,7 +4321,12 @@ setInterval(()=>{try{const now=Date.now(),rv=tqRevealed(),k=(now>=tqRegEnd()?1:0
  {const _g=ACT.gtrn;ACT.gtrn=function(){TRN.hub=1;TRN.seeMenu=0;TRN.tab="res";return _g.apply(this,arguments)}}
  {const _t=ACT.ttab;ACT.ttab=function(b){TRN.hub=0;return _t.apply(this,arguments)}}
  Object.assign(ACT,{thub(){TRN.hub=1;render()},tmenu(){},
-  async tqready(){if(!U||!U.admin||!db)return;if(TRN.test)return toast("No disponible en modo de prueba");const on=!tqRaw().ready;try{await D("torneo","s1").update({ready:on});toast(on?"✅ Grupos visibles para todos los inscritos":"Grupos ocultos de nuevo (se mostrarán a las 5:00 p.m.)",5000)}catch(e){console.error(e);toast("No se pudo actualizar")}},
+  async tqready(){if(!U||!U.admin||!db)return;if(TRN.test)return toast("No disponible en modo de prueba");const on=!tqRaw().ready,ref=D("torneo","s1"),rd0=(TRN.st||{}).rd||0;
+   if(on&&rd0==0){const p=Object.keys((TRN.st||{}).real||{}).filter(k=>k[0]=="w"&&TRN.st.real[k]).length;if(!confirm("¿Marcar LISTO?\n\nTodos los jugadores verán el menú del torneo y empezará la Ronda 1 para que jueguen contra los NPC de su selección. Ya no se podrán asignar naciones."+(p?"\n\n⚠ Hay "+p+" inscrito(s) sin nación asignada: no jugarán.":"")))return}
+   try{await ref.update({ready:on});
+    if(on){try{await D("config","torneo").set({open:true},{merge:true})}catch(e){console.error(e)}
+     if(rd0==0){const raw=TRN.raw||TRN.st||{},u={rd:1};if(raw.hrs)u.dl=Date.now()+raw.hrs*36e5;await ref.update(u)}}
+    toast(on?"✅ Menú del torneo abierto para todos · ya pueden jugar":"Grupos ocultos de nuevo (se mostrarán a las 5:00 p.m.)",6000)}catch(e){console.error(e);toast("No se pudo actualizar")}},
   async tstart2(){if(!U||!U.admin)return;const st=TRN.st||{},real=st.real||{},p=Object.keys(real).filter(k=>k[0]=="w"&&real[k]).length;if((st.rd||0)>0)return toast("El torneo ya inició");if(p&&!confirm("Hay "+p+" inscrito(s) sin nación asignada: no jugarán el torneo.\n¿Iniciar de todos modos?"))return;return ACT.tadm({dataset:{a:"start"}})},
   async tasg(b){if(!U||!U.admin||!db||TRN.test)return;const a=b.dataset.a,k=b.dataset.k,ref=D("torneo","s1");
    try{
@@ -4346,7 +4351,7 @@ setInterval(()=>{try{const now=Date.now(),rv=tqRevealed(),k=(now>=tqRegEnd()?1:0
  /* ---- pantalla del torneo ---- */
  const _rt=rTrn;
  rTrn=function(){const st=TRN.st;if(!U||!trnVis()||!st||!TRN.E)return _rt.apply(this,arguments);
-  const rd=st.rd||0,A='<div class="ap" style="width:min(1560px,100%)"><div class="hd"><button class="mini" data-act="goback">← Volver</button><b class="nm">🏆 Torneo</b></div>',keep=TRN.tab,OWN=["reg","my","adm","ins","cal"],regFirst=!U.admin&&rd==0,own=OWN.includes(keep)||TRN.hub||regFirst;
+  const rd=st.rd||0,A='<div class="ap" style="width:min(1560px,100%)"><div class="hd"><button class="mini" data-act="goback">← Volver</button><b class="nm">🏆 Torneo</b></div>',keep=TRN.tab,OWN=["reg","my","adm","ins","cal"],regFirst=!U.admin&&rd==0&&!tqRaw().ready,own=OWN.includes(keep)||TRN.hub||regFirst;
   let full="";TRN._noAdm=1;try{if(own)TRN.tab="eq";full=_rt.apply(this,arguments)}catch(e){console.error(e)}finally{TRN.tab=keep;TRN._noAdm=0}
   if(own){try{tvvOff()}catch(e){}}
   const m="🏆 Torneo</b></div>",i0=full.indexOf(m),j0=full.indexOf('<div class="ttabs">'),ban=i0>-1&&j0>i0?full.slice(i0+m.length,j0):"";
@@ -4479,7 +4484,7 @@ var CCE={};
   const d=duelOf(m),o=d.opps[0];if(!o.real)return;if(d.rep)return toast("Ya registraste el resultado de este duelo");if(trnPh(m.r)!="open")return toast("La jornada no está abierta");
   if(!rdyDoc(mid,U.uid)||!rdyDoc(mid,o.uid))return toast("Los dos deben confirmar que están listos");
   if(!onlineOK())return toast("🔒 El modo en línea se desbloquea al completar el tutorial y el siguiente duelo de la historia",6000);
-  const ck=trnCheck(U.col&&U.col.deck);if(!ck.ok){toast("Tu mazo ya no cumple las reglas: "+ck.msgs[0],7000);return showApp("col")}
+  const ck=trnCheck(U.col&&U.col.deck);if(!ck.ok){toast("Primero actualiza tu mazo en Colección: ya no cumple las reglas del torneo. "+ck.msgs[0],8000);return showApp("col")}
   if(ON.on&&!G.over)return toast("Ya tienes un duelo en línea en curso");if(OUT)return toast("Ya tienes un reto pendiente");
   const inc=INC.find(c=>c.from==o.uid);if(inc)return acceptCh(inc);
   try{const ref=Co("challenges").doc();await ref.set({from:U.uid,fromName:U.name,to:o.uid,toName:o.name,status:"pending",createdAt:FV.serverTimestamp(),tm:mid,r:m.r});OUT={id:ref.id,to:o.uid,name:o.name};showInc();
@@ -4911,4 +4916,16 @@ Object.assign(ACT,{async tinc(){if(!U||!U.admin||!db||TRN.test||!TRN.st)return;
     const up={["real."+tk]:e};if(pk)up["real."+pk]=FV.delete();tx.update(ref,up)});
    toast("✅ "+u.name+" incluido en "+TN.N.find(n=>n[0]==nk)[1]+" · Grupo "+gl(nk)+(rdj>0?" · juega desde la ronda "+rdj:""),6000);tClose()}
   catch(e){console.error(e);q("#ti_ok")&&(q("#ti_ok").disabled=false);toast(typeof e=="string"?e:"No se pudo incluir al usuario",6000)}}}});
+
+/* ===== v25 · el mazo del torneo es SIEMPRE el mazo actual del usuario: se valida antes de cada duelo y su copia se mantiene al día ===== */
+const trnDkSig=d=>JSON.stringify(Object.keys(d||{}).filter(k=>d[k]>0).sort().map(k=>[k,d[k]]));
+function trnSyncDeck(){try{if(!U||!db||TRN.test||!TRN.st||!U.col||!U.col.deck||!trnCheck(U.col.deck).ok)return;const real=TRN.st.real||{};
+ for(const k in real){const x=real[k];if(!x||x.uid!=U.uid)continue;if(trnDkSig(x.deck)==trnDkSig(U.col.deck))return;const n=Date.now();if(TRN._sdk&&n-TRN._sdk<8000)return;TRN._sdk=n;
+  D("torneo","s1").update({["real."+k+".deck"]:U.col.deck}).catch(e=>console.error("[mazo torneo]",e));return}}catch(e){console.error(e)}}
+{const _re=trnRe;trnRe=function(){const r=_re.apply(this,arguments);trnSyncDeck();return r}}
+{const _p=trnPlay;trnPlay=function(){trnSyncDeck();return _p.apply(this,arguments)}}
+setInterval(trnSyncDeck,20000);
+/* aviso en "Mi duelo": ¿el mazo actual sirve para jugar el torneo? */
+{const _r=trnRes;trnRes=function(){let h=_r.apply(this,arguments);try{const st=TRN.st;if(U&&st&&(st.rd||0)>0&&Object.values(st.real||{}).some(x=>x&&x.uid==U.uid)){const ck=trnCheck(U.col&&U.col.deck);
+ h=`<section class="pn" style="padding:10px 14px;border-color:${ck.ok?"#7dff9c88":"#ff9a9a88"}">${ck.ok?`<b style="color:#7dff9c">✔ Tu mazo actual cumple las reglas del torneo.</b> <span class="mut">Es el mismo mazo que usas en tus partidas normales: si lo cambias en Colección, también cambia en el torneo.</span>`:`<b style="color:#ff9a9a">✖ Tu mazo actual no cumple las reglas del torneo y no podrás jugar hasta arreglarlo.</b><div class="mut" style="margin:4px 0 6px">${ck.msgs.map(esc).join("<br>")}</div><button class="go" data-act="gcol">Ir a mi colección y actualizar mi mazo</button>`}</section>`+h}}catch(e){console.error(e)}return h}}
 </script></body></html>
