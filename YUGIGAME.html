@@ -492,7 +492,7 @@ if(R.lp>0&&ev.length)pop({i:1,owner:e,pos:"a"},"¡SOBRANTE! -"+R.lp+" LP","#ff3b
 if(r.dmg>0){await lp(e,P[e].lp-r.dmg);msg(`${e?NAME(e)+" pierde":"Pierdes"} ${r.dmg} LP`)}else if(ev.some(x=>x.s))msg("¡El escudo absorbe el ataque! Nada más es dañado");else if(!ev.some(x=>x.k))msg("La defensa resiste el ataque");
 await chk3();G.busy=1}
 function end(win){if(G.over)return;G.over=1;G.busy=1;if(!G.specDone)reportResult(win);(async()=>{const ttl=win?"¡VICTORIA!":(G.n3?"PUESTO "+(G.place||3):"DERROTA");await bn(ttl);const o=$("#ov");o.querySelector("h1").textContent=ttl;o.querySelector("p").textContent=win?(G.n3?"¡Eres el último duelista en pie!":"Reduciste los puntos de vida del rival a cero."):(G.n3?"Fuiste eliminado del duelo. Terminaste en el puesto "+(G.place||3)+" de 3.":"El rival redujo tus puntos de vida a cero.");$("#go").textContent=ON.on?"VOLVER A LA SALA":STORY.cur?(win&&!STORY.cur.practice?"VOLVER AL MAPA":win?"REPETIR RIVAL":"REINTENTAR"):"NUEVO DUELO";$("#ovm").textContent=STORY.cur?"VOLVER AL MAPA":"MENÚ";$("#ovm").style.display=ON.on?"none":"";$("#oxit").style.display=(STORY.cur&&!win&&!ON.on)?"":"none";$("#orev").style.display=(ON.on&&!G.n3&&!G.specDone)?"":"none";if(G.rwHtml)o.querySelector("p").insertAdjacentHTML("beforeend",G.rwHtml);o.style.display="flex";if(STORY.cur&&win)storyEnd().then(()=>checkLevels())})()}
-async function startTurn(p){G.t=p;G.tg=NX(p);G.tst=Date.now();G.n++;G.mv=2+((P[p]&&P[p].xm>0)?(P[p].xm--,1):0);G.atk=0;clr();G.busy=1;G.bw=1;hud();await bn(p?(G.n3?"TURNO DE "+NAME(p).toUpperCase():"TURNO DEL RIVAL"):"TU TURNO");G.bw=0;if(G.over)return;if(cardless(p)){if(G.n3){await elimP(p);await chk3();if(!G.over)await startTurn(NX(p))}else end(p==1);return}if(p||G.sim3){if(ON.on)rxPump();else await npc()}else{G.busy=0;hud()}}
+async function startTurn(p){G.t=p;G.tg=NX(p);G.tst=Date.now();G.n++;G.mv=2+((P[p]&&P[p].xm>0)?(P[p].xm--,1):0);G.atk=0;clr();G.busy=1;G.bw=1;hud();await bn(p?(G.n3?"TURNO DE "+NAME(p).toUpperCase():"TURNO DEL RIVAL"):"TU TURNO");G.bw=0;if(G.over)return;if(cardless(p)){if(G.n3){await elimP(p);await chk3();if(!G.over)await startTurn(NX(p))}else end(p==1);return}if(p||G.sim3){if(ON.on){if(G.n3&&ON.npcRun&&ABS(p)===ON.npcSeat)await npc();else rxPump()}else await npc()}else{G.busy=0;hud()}}
 async function npc2(){await W(600);const me=P[1],op=P[0];let mv=Math.max(2,G.mv|0),NPA=0;
 while(mv>0&&!G.over){const hs=me.hand;let best=null,bs=0;
 if(G.n>ATKN()&&!NPA)for(const a of me.A.filter(c=>c&&fxCanAtk(c))){const cs=[0,1,2].filter(i=>op.A[i]||op.D[i]);for(const col of cs.length?cs:[null]){const r=calc(a,col),s=r.ev.reduce((t,x)=>t+(x.s?400:x.k?1500+x.c.a:x.x),0)+r.lp*1.5;if((r.lp>0||r.ev.some(x=>x.k)||(STORY.cur&&STORY.cur.tourn&&r.ev.some(x=>x.x>0)))&&s>bs){bs=s;best={a,col}}}}
@@ -1462,8 +1462,8 @@ st.querySelectorAll(".lp").forEach(e=>e.classList.remove("out","tgp"));const sp=
 const lb=$("#leaveb");if(lb)lb.style.display="none"}
 function setNames(){const n=G.names||[];[0,1,2].forEach(p=>{const e=$("#lp"+p+" b");if(e&&n[p])e.textContent=(p==0?"TÚ":n[p]).toUpperCase()})}
 function begin3(c){const opps=P.map((_,i)=>i).filter(i=>i>0&&alive(i)),en=opps.flatMap(o=>field(o)),emp=opps.filter(o=>!field(o).length);if(!en.length&&emp.length==1)return pAttack(c,null,0,emp[0]);G.sel=c;c.el&&c.el.classList.add("sel");en.forEach(e=>e.el.classList.add("tg"));if(G.n3)emp.forEach(o=>{const e=$("#lp"+o);e&&e.classList.add("tgp")});msg(G.n3?"Elige a quién atacar: toca un monstruo rival"+(emp.length?" o a un jugador sin monstruos":""):"Elige la columna enemiga a atacar")}
-async function elimP(p){const q=P[p];if(!q||q.out)return;const nal=P.filter((_,i)=>alive(i)).length;q.out=1;if(p==0)G.place=nal;[...q.A,...q.D].filter(Boolean).forEach(c=>{if(c.el){c.el.classList.add("dead");setTimeout(()=>{try{c.el.remove()}catch(e){}},700)}});q.A=[null,null,null];q.D=[null,null,null];q.hand.forEach(c=>{if(c.he)c.he.remove()});q.hand=[];
-const l=$("#lp"+p);if(l)l.classList.add("out");flash("#ff5468aa");shake();snd(150,.7,"sawtooth",.12,40);msg(p==0?"¡Has sido eliminado! Ahora solo observas la partida":NAME(p)+" ha sido eliminado");log(NAME(p)+" fue eliminado");
+async function elimP(p){const q=P[p];if(!q||q.out)return;const why=q.lp<=0?"se quedó sin puntos de vida":(!q.deck.length&&!q.hand.length&&![...q.A,...q.D].some(Boolean))?"se quedó sin cartas":"abandonó o estuvo inactivo";const nal=P.filter((_,i)=>alive(i)).length;q.out=1;if(p==0)G.place=nal;[...q.A,...q.D].filter(Boolean).forEach(c=>{if(c.el){c.el.classList.add("dead");setTimeout(()=>{try{c.el.remove()}catch(e){}},700)}});q.A=[null,null,null];q.D=[null,null,null];q.hand.forEach(c=>{if(c.he)c.he.remove()});q.hand=[];
+const l=$("#lp"+p);if(l)l.classList.add("out");flash("#ff5468aa");shake();snd(150,.7,"sawtooth",.12,40);msg(p==0?"¡Has sido eliminado ("+why+")! Ahora solo observas la partida":NAME(p)+" ha sido eliminado ("+why+")");log(NAME(p)+" fue eliminado: "+why);
 if(p==0){G.spec=1;G.specDone=1;if(!$("#spec"))st.insertAdjacentHTML("beforeend",'<div id="spec">👁 ERES ESPECTADOR</div>');try{reportResult(0)}catch(e){}notify("Eliminado","Sigues viendo la partida hasta que quede un ganador.")}
 await W(1200);fxRecalc()}
 async function chk3(){if(!G.n3){if(P[1].lp<=0||cardless(1))end(1);else if(P[0].lp<=0||cardless(0))end(0);return}
@@ -1501,7 +1501,8 @@ function startOnline3(r){if(ON.on)return;cleanupOnline();const my=r.seats.indexO
 app.style.display="none";INC=[];showInc();beat("duel");
 ON.subs.push(D("matches",r.mid).collection("moves").orderBy("n").onSnapshot(s=>{s.docChanges().forEach(ch=>{if(ch.type!="added")return;const x=ch.doc.data();if(x.by!==ON.role&&!(ON.npcRun&&x.by===String(ON.npcSeat)))ON.q.push(x)});rxPump()}));
 ON.subs.push(D("matches",r.mid).onSnapshot(d=>{const x=d.data();if(!x)return;ON.beats=x;[0,1,2].forEach(a=>{if(x["gone_"+a]&&a!==ON.my&&!ON.goneDone[a]){ON.goneDone[a]=1;notify("Jugador fuera",NAME(LOC(a))+" abandonó la partida")}});if(!G.over&&G.n3&&G.t!=0&&alive(G.t)&&x["gone_"+ABS(G.t)]&&ON.kickFor!==G.n){ON.kickFor=G.n;const n=G.n;setTimeout(()=>{if(G.n===n)doKick()},1800)}}));
-ON.bt=setInterval(()=>{D("matches",r.mid).update(ON.npcRun?{["beat_"+my]:Date.now(),["beat_"+ON.npcSeat]:Date.now()}:{["beat_"+my]:Date.now()}).catch(()=>{});const cl=$("#claim");if(!G.over&&G.n3&&G.t!=0&&alive(G.t)){const b=(ON.beats||{})["beat_"+ABS(G.t)]||0;cl.textContent="ELIMINAR A "+NAME(G.t).toUpperCase()+" (INACTIVO)";cl.style.display=(Date.now()-b>40000&&Date.now()-(G.tst||0)>25000)?"block":"none"}else cl.style.display="none"},5000);
+ON.bt=setInterval(()=>{D("matches",r.mid).update(ON.npcRun?{["beat_"+my]:Date.now(),["beat_"+ON.npcSeat]:Date.now()}:{["beat_"+my]:Date.now()}).catch(()=>{});const cl=$("#claim");if(!G.over&&G.n3&&G.t!=0&&alive(G.t)){const b=(ON.beats||{})["beat_"+ABS(G.t)]||0;cl.textContent="ELIMINAR A "+NAME(G.t).toUpperCase()+" (INACTIVO)";cl.style.display=(Date.now()-b>75000&&Date.now()-(G.tst||0)>40000)?"block":"none"}else cl.style.display="none"},5000);
+{const vf=()=>{if(!document.hidden&&ON.on)D("matches",r.mid).update(ON.npcRun?{["beat_"+my]:Date.now(),["beat_"+ON.npcSeat]:Date.now()}:{["beat_"+my]:Date.now()}).catch(()=>{})};document.addEventListener("visibilitychange",vf);ON.subs.push(()=>document.removeEventListener("visibilitychange",vf))}
 $("#surr").style.display="block";$("#claim").style.display="none";
 D("matches",r.mid).update({["ver_"+my]:BUILD3}).catch(()=>{});
 {let lk="",lt=Date.now();const iv=setInterval(async()=>{if(!ON.on||G.over||G.t==0)return;const k=G.n+":"+ON.seq+":"+G.t;if(k!==lk){lk=k;lt=Date.now();return}
@@ -2700,16 +2701,16 @@ function trnEngine(st){if(!TN.G0)TN.G0=TN.G.map(a=>a.slice());{const GD=tnGrDec(
  /* jugador automático: sus rivales NPC de la Fase 1 (mismo lugar en las otras 3 naciones de su grupo) son de nivel normal (4-6) */
  Object.values(P).filter(a=>a.auto).forEach(a=>{const g=TN.G.find(x=>x.includes(N[a.ni][0]));if(g)g.forEach(c=>{const q=P[NI[c]+":"+a.s];if(q&&q!==a&&!q.uid&&!q.auto)q.lv=Math.max(4,Math.min(6,q.lv))})});
  const M=[],BR={},MX=NI.mx;
- const rep=(m,k)=>{const p=P[k];if(!p.uid)return;const e=res[m.id+"_"+p.uid];return e&&(cl[m.r]==null||e.ts<=cl[m.r])?e.w:undefined};
+ const rep=(m,k)=>{const p=P[k];if(!p.uid)return;const e=res[m.id+"_"+p.uid];const cm=(m.r<=3&&!st.__t)?cl[3]:cl[m.r];return e&&(cm==null||e.ts<=cm)&&(m.r>3||st.__t||e.ts<=F1D[m.r]+9e5)?e.w:undefined};
  const ef=(k,r)=>{const p=P[k];return p.from>r?{...p,uid:null,lv:p.nlv}:p};
- const _pg={},prog=r=>{if(_pg[r]!=null)return _pg[r];let f=1;if(!st.__t&&r<=6&&r==rd){const U0=new Set(Object.values(P).filter(p=>p.uid).map(p=>p.uid));if(U0.size){const d=new Set();for(const k in res){const i=k.lastIndexOf("_"),u=k.slice(i+1),pr=k.slice(0,i).split(".");if(+pr[1]!==r||!U0.has(u))continue;const e=res[k];if(cl[r]!=null&&e&&e.ts>cl[r])continue;d.add(u)}f=Math.min(1,d.size/U0.size)}}return _pg[r]=f};
+ const _pg={},prog=r=>{if(_pg[r]!=null)return _pg[r];if(r<=3&&!st.__t&&rd>=1&&rd<=3)return _pg[r]=(Date.now()>=F1D[r]?1:0);let f=1;if(!st.__t&&r<=6&&(r<=3?(rd>=1&&rd<=3):r==rd)){const U0=new Set(Object.values(P).filter(p=>p.uid).map(p=>p.uid));if(U0.size){const d=new Set();for(const k in res){const i=k.lastIndexOf("_"),u=k.slice(i+1),pr=k.slice(0,i).split(".");if(+pr[1]!==r||!U0.has(u))continue;const e=res[k];const cr=r<=3?cl[3]:cl[r];if(cr!=null&&e&&e.ts>cr)continue;d.add(u)}f=Math.min(1,d.size/U0.size)}}return _pg[r]=f};
  const sim=m=>{const a=ef(m.a,m.r),b=ef(m.b,m.r);return rlSeed(SIMSALT+"trnm|"+m.id)()<1/(1+Math.exp(-(a.lv-b.lv)*.5))?m.a:m.b};
- const solve=m=>{const A=ef(m.a,m.r),B=ef(m.b,m.r),closed=rd>m.r;const ow=(st.ov||{})[m.id];if(ow&&(ow==m.a||ow==m.b))return ow;if(m.r<=3&&A.auto!==B.auto&&!(A.auto?B:A).uid)return A.auto?m.a:m.b;if(!A.uid&&!B.uid){if(closed)return sim(m);return rlSeed("trnrv|"+m.id)()<prog(m.r)?sim(m):null}const ra=rep(m,m.a),rb=rep(m,m.b);
-  if(A.uid&&B.uid){const sa=ra===true?1:ra===false?-1:0,sb=rb===true?1:rb===false?-1:0,sc=sa-sb;if(!(sa&&sb)&&!closed)return null;return sc>0?m.a:sc<0?m.b:sim(m)}
-  const re=A.uid?m.a:m.b,ot=A.uid?m.b:m.a,rr=A.uid?ra:rb;if(rr===true)return re;if(rr===false)return ot;return closed?ot:null};
+ const solve=m=>{const A=ef(m.a,m.r),B=ef(m.b,m.r),closed=(m.r<=3&&!st.__t)?(rd>3||Date.now()>=F1D[m.r]):rd>m.r;const pd=(m.r<=3&&!st.__t&&rd>=1&&rd<=3),ow=(st.ov||{})[m.id];if(ow&&(ow==m.a||ow==m.b))return ow;if(m.r<=3&&A.auto!==B.auto&&!(A.auto?B:A).uid)return(st.__t||rd>3||Date.now()>=F1D[m.r])?(A.auto?m.a:m.b):null;if(!A.uid&&!B.uid){if(closed)return sim(m);return rlSeed("trnrv|"+m.id)()<prog(m.r)?sim(m):null}const ra=rep(m,m.a),rb=rep(m,m.b);
+  if(A.uid&&B.uid){const sa=ra===true?1:ra===false?-1:0,sb=rb===true?1:rb===false?-1:0,sc=sa-sb;if(!(sa&&sb)&&(!closed||pd))return null;return sc>0?m.a:sc<0?m.b:sim(m)}
+  const re=A.uid?m.a:m.b,ot=A.uid?m.b:m.a,rr=A.uid?ra:rb;if(rr===true)return re;if(rr===false)return ot;return closed?(pd?null:ot):null};
  const mk=(r,ph,a,b,tag)=>{const m={id:ph+"."+r+"."+a+"."+b,r,ph,a,b,tag:tag||""};m.w=solve(m);(BR[r]=BR[r]||[]).push(m);M.push(m);return m};
  const SCH=[[[0,1],[2,3]],[[0,2],[1,3]],[[0,3],[1,2]]];
- const groupRun=(nats,r0,ph)=>{const ms=[];for(let j=0;j<3;j++){const r=r0+j;if(r>rd)break;for(const [x,y] of SCH[j])for(let s=0;s<6;s++)ms.push(mk(r,ph,nats[x]+":"+s,nats[y]+":"+s,"G"))}return ms};
+ const groupRun=(nats,r0,ph)=>{const ms=[];for(let j=0;j<3;j++){const r=r0+j;if(r>((ph==1&&rd>=1&&!st.__t)?Math.max(rd,3):rd))break;for(const [x,y] of SCH[j])for(let s=0;s<6;s++)ms.push(mk(r,ph,nats[x]+":"+s,nats[y]+":"+s,"G"))}return ms};
  const table=(nats,ms,pp)=>{const t=nats.map(n=>({ni:n,pts:0,w:0,l:0})),f=n=>t.find(x=>x.ni==n);
   ms.forEach(m=>{if(m.w==null)return;const lo=m.w==m.a?m.b:m.a;f(P[m.w].ni).pts+=3;f(P[m.w].ni).w++;f(P[lo].ni).l++;pp[m.w]=(pp[m.w]||0)+3});
   return t.sort((a,b)=>b.pts-a.pts||hs("t"+b.ni)-hs("t"+a.ni))};
@@ -2836,7 +2837,7 @@ async function trnJoin(){if(!U||!db)return;TRN.err=null;const ck=trnCheck(U.col&
 /* ---------- duelo del torneo ---------- */
 async function trnReport(mid,win,place,n){n=n||0;try{const d={mid,uid:U.uid,w:!!win,ts:Date.now()};if(place)d.p=place;await D("torneo","s1").collection("res").doc(mid+"_"+U.uid).set(d);toast(place?"Tu lugar ("+place+".º) quedó registrado en el torneo":win?"🏆 Victoria registrada en el torneo":"Derrota registrada en el torneo",4500)}catch(e){if(n<6)setTimeout(()=>trnReport(mid,win,place,n+1),8000);else toast("No se pudo registrar el resultado del torneo. Avisa al administrador.",7000)}}
 function trnPlay(mid){const E=TRN.E,st=TRN.st;if(!E||!U||!st)return;const m=E.M.find(x=>x.id==mid);if(!m)return toast("No se encontró el partido");
- if(m.r!=E.rd)return toast("Ese partido ya no está abierto o el plazo terminó");
+ if(!(m.r==E.rd||(!TRN.test&&m.r<=3&&E.rd>=1&&E.rd<=3)))return toast("Ese partido ya no está abierto o el plazo terminó");
  const mem=m.tag=="TRI"?m.mem:[m.a,m.b];if(!mem.some(k=>E.P[k].uid==U.uid))return;
  if(TRN.res[mid+"_"+U.uid])return toast("Ya registraste el resultado de este partido");
  const ck=trnCheck(U.col.deck);if(!ck.ok){toast("Primero actualiza tu mazo en Colección: ya no cumple las reglas del torneo. "+ck.msgs[0],8000);return showApp("col")}
@@ -2913,6 +2914,8 @@ function trnPr(){if(U&&U.admin&&TRN.pe)return trnPe();const A=trnAch(),mi=trnMin
  return`<section class="pn"><h3 style="margin-top:0">🎁 Premios del torneo</h3>${U&&U.admin?`<button data-act="tpedit" style="margin-bottom:8px">✏️ Editar premios (administrador)</button>`:""}<p class="mut" style="margin-top:0">Entre más lejos llegues, mejores premios. ${mi.me?`Llevas <b>${n}</b> de ${TRP.length} reclamados.`:"Inscríbete en el equipo de México para empezar a ganarlos."} Cada premio se reclama una sola vez.</p>${trnPz().map(r=>{const c=!!TRN.cl[r.id],a=A.has(r.id);return`<div class="tm ${a&&!c?"me":""}" style="opacity:${c?.6:a?1:.78}"><span style="flex:2"><b style="min-width:0;color:${c?"#7dff9c":a?"#ffd86b":"#cfd6ff"};text-align:left">${c?"✔ ":a?"🎁 ":"🔒 "}${(c||a||(U&&U.admin))?r.t:"Premio secreto"}</b><br><small class="mut">${(c||a||(U&&U.admin))?trnRw(r):"Se desbloquea al lograr un objetivo del torneo"}</small></span><span style="flex:0 0 auto;min-width:0">${c?"Reclamado":a?`<button class="go" data-act="tclaim" data-id="${r.id}">RECLAMAR</button>`:"Bloqueado"}</span></div>`}).join("")}</section>`}
 /* ---------- v22: los premios se entregan solos al lograrlos ---------- */
 {const tries={};setInterval(()=>{try{if(!U||!db||TRN.test||TRN.busy||!TRN.clOk||!TRN.E||!TRN.st||!trnVis())return;const A=trnAch();for(const r of trnPz()){if(A.has(r.id)&&!(TRN.cl||{})[r.id]&&(tries[r.id]||0)<3){tries[r.id]=(tries[r.id]||0)+1;trnClaim(r.id);return}}}catch(e){console.error(e)}},4000)}
+/* ---------- v26: Fase 1 a tu ritmo: tu duelo actual es el primero que no has jugado de las rondas 1-3 ---------- */
+{const _m=trnMine;trnMine=function(){const o=_m.apply(this,arguments);try{const E=TRN.E;if(!TRN.test&&o.me&&E&&E.rd>=1&&E.rd<=3){const L=o.ms.filter(m=>m.r<=3).sort((a,b)=>a.r-b.r);o.cur=L.find(m=>!TRN.res[m.id+"_"+U.uid]&&nowS()<F1D[m.r])||L.find(m=>!TRN.res[m.id+"_"+U.uid])||L[L.length-1]||o.cur;TRN.f1=o.cur?o.cur.r:0}}catch(e){}return o}}
 /* ---------- ver el mazo de un participante ---------- */
 function trnDeckView(k){const p=TRN.E.P[k];let dk=[];try{dk=p.uid&&p.dk&&Object.keys(p.dk).length?deckOf({deck:p.dk}):trnDeckFor(p)}catch(e){}
  let o=document.getElementById("tdk");if(!o){o=document.createElement("div");o.id="tdk";o.style.cssText="position:fixed;inset:0;z-index:2147482600;background:#050816f2;overflow:auto;padding:18px;color:#fff;font:600 16px Rajdhani,sans-serif";document.body.appendChild(o)}
@@ -3150,8 +3153,9 @@ setInterval(()=>{try{document.querySelectorAll("[data-cd]").forEach(e=>{e.textCo
 const nN=ni=>TN.N[ni][2]+" "+TN.N[ni][1];
 
 /* ---------- 1. horarios de las jornadas ---------- */
-const trnSc=r=>((TRN.st&&TRN.st.sc)||{})[r]||{};
-function trnPh(r,st){st=st||TRN.st;if(TRN.test)return"open";const s=(st&&st.sc&&st.sc[r])||{},n=nowS();if(s.o&&n<s.o)return"wait";if(s.c&&n>=s.c)return"closed";return"open"}
+function trnScF(st,r){const sc=(st&&st.sc)||{};if(r>=1&&r<=3&&st&&!st.__t&&(st.rd||0)>=1&&(st.rd||0)<=3){const q=(r==1&&TRN.f1>=1&&TRN.f1<=3)?TRN.f1:r;return sc[q]||{}}return sc[r]||{}}
+const trnSc=r=>trnScF(TRN.st,r);
+function trnPh(r,st){st=st||TRN.st;if(TRN.test)return"open";const s=trnScF(st,r),n=nowS();if(s.o&&n<s.o)return"wait";if(s.c&&n>=s.c)return"closed";return"open"}
 const trnLocked=r=>!!(TRN.st&&!TRN.test&&!(U&&U.admin)&&r==(TRN.st.rd||0)&&r>=1&&trnPh(r)=="wait");
 function trnLk(fn){return function(){const st=TRN.st;if(!st||!trnLocked(st.rd||0))return fn.apply(this,arguments);let E2=null;try{E2=trnEngine({...st,res:TRN.res,rd:(st.rd||0)-1})}catch(e){}if(!E2)return fn.apply(this,arguments);const real=TRN.E;TRN.E=E2;try{return fn.apply(this,arguments)}finally{TRN.E=real}}}
 function trnSchBanner(){const st=TRN.st;if(!st||TRN.test)return"";const rd=st.rd||0;if(rd<1||rd>TNMAX)return"";const s=trnSc(rd);if(!s.o&&!s.c)return"";
@@ -3207,7 +3211,7 @@ function tnnTick(){try{
 }catch(e){console.error("[avisos]",e)}}
 {const _n=startNet;startNet=function(){const r=_n.apply(this,arguments);try{
   TNN.fired=null;TNN.st=null;TNN.res={};TNN.bets=[];TNN.E=null;
-  UN.push(D("torneo","s1").onSnapshot(s=>{TNN.st=s.exists?trnWithSc(s.data()):null;TNN.ver++;setTimeout(tnnTick,600)},()=>{}));
+  UN.push(D("torneo","s1").onSnapshot(s=>{TNN.st=s.exists?trnP1(trnWithSc(s.data())):null;TNN.ver++;setTimeout(tnnTick,600)},()=>{}));
   UN.push(D("torneo","s1").collection("res").onSnapshot(s=>{TNN.res={};s.docs.forEach(d=>TNN.res[d.id]=d.data());TNN.ver++},()=>{}));
   UN.push(D("torneo","s1").collection("bets").where("uid","==",U.uid).onSnapshot(s=>{TNN.bets=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.q);setTimeout(tnnTick,800)},()=>{}));
   UT.push(setInterval(tnnTick,15000))}catch(e){console.error(e)}return r}}
@@ -3703,7 +3707,7 @@ if(did&&U&&U.uid==uid){U.col.packs=U.col.packs||{};["p1","p2","p3","pw"].forEach
 const _sc=setUser;setUser=function(uid,d){_sc.apply(this,arguments);if(U&&d&&d.col&&!d.arc11&&db&&nkey(d.name||"")=="areli rios")arClean(uid)}}
 
 /* ===== v12: fecha límite por ronda + avisos del torneo ===== */
-function trnEffSt(st){if(!st||!st.hrs||!st.dl||!(st.rd>=1))return st;const ms=st.hrs*36e5,n=Date.now();let rd=st.rd,dl=st.dl;const cl=Object.assign({},st.cl);while(rd<=TNMAX&&n>dl){cl[rd]=dl;rd++;dl+=ms}return Object.assign({},st,{rd,cl,dl})}
+function trnEffSt(st){st=trnP1(st);if(!st||!st.hrs||!st.dl||!(st.rd>=1))return st;const ms=st.hrs*36e5,n=Date.now();let rd=st.rd,dl=st.dl;const cl=Object.assign({},st.cl);while(rd<=TNMAX&&n>dl){cl[rd]=dl;rd++;dl+=ms}return Object.assign({},st,{rd,cl,dl})}
 function trnDlTxt(){const st=TRN.st;if(!st||!st.dl||!(st.rd>=1&&st.rd<=TNMAX))return"";const ms=st.dl-Date.now();if(ms<=0)return"El plazo terminó";const m=Math.floor(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60);return"Faltan "+(d?d+" d ":"")+(d||h?h+" h ":"")+(m%60)+" min"}
 function trnNtf(txt,key){try{const k="trnn|"+(U&&U.uid)+"|"+key;if(localStorage.getItem(k))return;localStorage.setItem(k,"1")}catch(e){}
  toast(txt,9000);try{if(window.Notification&&Notification.permission=="granted")new Notification("Torneo Mundial",{body:txt})}catch(e){}}
@@ -3734,7 +3738,7 @@ const fmtD=ts=>new Date(ts).toLocaleString("es-MX",{weekday:"short",day:"numeric
 /* plazo de la ronda r: el que fijó el admin o (si hay plazo automático) inicio de ronda + horas */
 const trnDl=(st,r,cl,r0)=>{if(st.dl&&st.dl[r])return st.dl[r];const dh=st.dh==null?DLH:+st.dh;if(!(dh>0))return 0;const t=st["t"+r]||(r>r0?cl[r-1]:0);return t?t+dh*36e5:0};
 /* estado efectivo: si venció el plazo, la ronda se cierra sola (quien no jugó cuenta como derrota) */
-const trnEff=st=>{const r0=st.rd||0;if(r0<1||r0>TNMAX)return st;const cl={...(st.cl||{})},now=Date.now();let rd=r0;
+const trnEff=st=>{st=trnP1(st);const r0=st.rd||0;if(r0<1||r0>TNMAX)return st;const cl={...(st.cl||{})},now=Date.now();let rd=r0;
  while(rd>=1&&rd<=TNMAX){const d=trnDl(st,rd,cl,r0);if(d&&now>d){if(!cl[rd])cl[rd]=d;rd++}else break}
  return rd==r0?st:{...st,rd,cl,eff:1}};
 const trnSync=async()=>{if(!U||!U.admin||!db||!TRN.raw||!TRN.st||TRN.syn)return;const raw=TRN.raw,eff=TRN.st;if(!eff.eff||eff.rd<=raw.rd)return;TRN.syn=1;
@@ -4233,7 +4237,7 @@ setInterval(()=>{try{const now=Date.now(),rv=tqRevealed(),k=(now>=tqRegEnd()?1:0
 
  /* ---- estado arriba del menú ---- */
  function hubStatus(){const st=TRN.st,E=TRN.E,rd=st.rd||0,my=tnMyNat(),n=my&&my.nk?NA(my.nk):null;
-  const phase=rd==0?"Inscripciones abiertas":rd>TNMAX?"Torneo terminado":"Ronda "+rd+" de "+TNMAX+" · "+TNR[rd];
+  const phase=rd==0?"Inscripciones abiertas":rd>TNMAX?"Torneo terminado":(rd<=3&&!TRN.test)?"Fase 1 · juega tus 3 rondas a tu ritmo":"Ronda "+rd+" de "+TNMAX+" · "+TNR[rd];
   let s;
   if(my&&my.nk&&!tqRevealed())s=tqHidBox();else if(my&&my.nk)s=`<div class="tok" style="margin:10px 0 0"><b style="font-size:22px;color:#7dff9c">${n[2]} Representas a ${n[1]}</b><div class="mut">Lugar #${my.slot+1}${my.nk=="mx"&&my.slot==0?" · Capitán":""} · Grupo ${grL(my.nk)}${rd==0?" · Espera el inicio del torneo":""}</div></div>`;
   else if(my&&my.pending)s=rd>0?`<div class="twt" style="margin:10px 0 0">Las inscripciones cerraron y no se te asignó una nación.</div>`:`<div class="twt" style="margin:10px 0 0"><b style="font-size:20px;color:#ffd86b">⏳ Inscrito · esperando nación</b><div class="mut">El administrador te asignará nación y lugar antes de iniciar.</div></div>`;
@@ -4444,7 +4448,7 @@ var CCE={};
  function nextInfo(){const st=TRN.st;if(!st||!U||!TRN.E||TRN.test)return null;const rd=st.rd||0,mi=trnMine();
   if(!mi.me)return{k:"none"};if(rd==0)return{k:"pre"};if(rd>TNMAX)return{k:"end"};
   if(!mi.cur)return{k:"free",r:rd};
-  const d=duelOf(mi.cur),ph=trnPh(rd);return{k:d.rep?"done":ph,d,r:rd,o:openOf(rd),c:closeOf(rd)}}
+  const d=duelOf(mi.cur),ph=trnPh(rd);return{k:d.rep?"done":ph,d,r:mi.cur.r,o:openOf(rd),c:closeOf(rd)}}
  window.trnNextInfo=nextInfo;
 
  /* ---- coordinación con un usuario real ---- */
@@ -4469,13 +4473,17 @@ var CCE={};
  window.trnNextCard=function(){try{return nextCard(nextInfo(),true)}catch(e){console.error(e);return""}};
  {const st=document.createElement("style");st.textContent=".pbig{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:26px;box-sizing:border-box;min-height:170px;margin:14px 0;padding:26px 34px;overflow:hidden;cursor:pointer;color:#fff;text-align:left;background:linear-gradient(120deg,#ff7a2f,#c4232f 48%,#4a0d33);clip-path:polygon(0 0,100% 0,100% calc(100% - 26px),calc(100% - 26px) 100%,0 100%);transition:transform .2s,filter .2s}\n.pbig:before{content:\"\";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0000004d,#00000000 60%),repeating-linear-gradient(118deg,#ffffff14 0 2px,transparent 2px 40px)}\n.pbig:hover{transform:translateY(-4px);filter:brightness(1.1)}\n.pbig>*{position:relative;z-index:1}\n.pbig .pb-play{width:104px;height:104px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 6px #ffffff40,0 10px 30px #0008}\n.pbig .pb-play svg{width:46px;height:46px;margin-left:8px;fill:#c4232f}\n.pbig:not(.off) .pb-play{animation:pbring 1.8s ease-out infinite}\n@keyframes pbring{0%{box-shadow:0 0 0 0 #ffffffaa,0 10px 30px #0008}100%{box-shadow:0 0 0 26px #ffffff00,0 10px 30px #0008}}\n.pbig .pb-eye{display:block;font:italic 800 14px var(--ft);letter-spacing:.3em;text-transform:uppercase;color:#ffe9b0}\n#app .pbig h3{margin:4px 0 6px;font:italic 900 clamp(34px,5.2vw,62px)/1 var(--ft);letter-spacing:.02em;text-transform:uppercase;color:#fff;text-shadow:0 4px 18px #000a}\n.pbig p{margin:0;font:600 clamp(16px,2vw,22px) Rajdhani,sans-serif;color:#fff;opacity:.95}\n.pbig p b{color:#ffe38a}\n.pbig .pb-riv{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:150px;padding:14px 22px;background:#00000040;border:2px solid #ffffff40;border-radius:18px;text-align:center}\n.pbig .pb-vs{font:italic 900 15px var(--ft);letter-spacing:.3em;color:#ffe9b0}\n.pbig .pb-fl{font-size:64px;line-height:1.05}\n.pbig .pb-nat{font:italic 800 24px var(--ft);text-transform:uppercase;letter-spacing:.04em}\n.pbig .pb-ty{font:700 14px Rajdhani,sans-serif;opacity:.85}\n.pbig.off{cursor:default;background:linear-gradient(120deg,#3a4170,#1b1f3d 60%,#0f1226)}\n.pbig.off:hover{transform:none;filter:none}\n.pbig.off .pb-play{background:#aab0d4;box-shadow:0 0 0 6px #ffffff22}\n.pbig.off .pb-play svg{fill:#3a4170}.pbig.off .pb-play .pb-ic{font-size:44px;line-height:1;color:#3a4170}\n@media(max-width:720px){.pbig{grid-template-columns:auto minmax(0,1fr);gap:16px;padding:20px 20px 24px;min-height:0}.pbig .pb-play{width:72px;height:72px}.pbig .pb-play svg{width:32px;height:32px;margin-left:5px}.pbig .pb-riv{grid-column:1/-1;flex-direction:row;justify-content:center;gap:12px;padding:10px 14px}.pbig .pb-fl{font-size:38px}.pbig .pb-nat{font-size:20px}.pbig .pb-vs{display:none}}";document.head.appendChild(st)}
 
+ {const _t=ACT.tadm;ACT.tadm=async function(b){const a=b&&b.dataset&&b.dataset.a,rd=(TRN.st||{}).rd||0;
+   if(a=="next"&&U&&U.admin&&!TRN.test&&rd>=1&&rd<=3){if(!confirm("¿Cerrar la FASE 1 (rondas 1 a 3) y pasar a la Fase 2?\n\nQuien no haya jugado alguno de sus 3 duelos contará como derrota en ese duelo."))return;
+    try{const n=Date.now(),u={rd:4,"cl.1":n,"cl.2":n,"cl.3":n,p1end:n},raw=TRN.raw||TRN.st||{};if(raw.hrs)u.dl=n+raw.hrs*36e5;await D("torneo","s1").update(u);toast("Fase 1 cerrada · empieza la Fase 2",6000)}catch(e){console.error(e);toast("No se pudo completar la acción")}return}
+   return _t.apply(this,arguments)}}
  {let g=0;setInterval(()=>{try{if(!U||!U.admin||!db||TRN.test||g||!TRN.raw||!TRN.raw.ready||(TRN.raw.rd||0)>0)return;g=1;const raw=TRN.raw,u={rd:1};if(raw.hrs)u.dl=Date.now()+raw.hrs*36e5;D("torneo","s1").update(u).then(()=>toast("▶ Ronda 1 iniciada: ya estaba marcado listo",7000)).catch(()=>{}).finally(()=>setTimeout(()=>{g=0},15000))}catch(e){}},3000)}
  window.trnPlayBig=function(){try{const I=nextInfo();if(!I||I.k=="none"||I.k=="end")return"";
   const PLAY='<svg viewBox="0 0 24 24"><path d="M6 3.5v17l15-8.5z"/></svg>';
   const box=(cls,ic,eye,t,p,riv)=>`<div class="pbig ${cls}" data-act="tnext" role="button" tabindex="0"><div class="pb-play">${ic}</div><div><span class="pb-eye">${eye}</span><h3>${t}</h3><p>${p}</p></div>${riv||""}</div>`;
   if(I.k=="pre")return box("off",'<span class="pb-ic">⏳</span>',"Torneo Mundial","Jugar partida","El torneo todavía no inicia. Aquí verás contra quién juegas en cuanto empiece.");
   if(I.k=="free")return box("off",'<span class="pb-ic">⏭</span>',`Ronda ${I.r} · ${esc(TNR[I.r])}`,"Sin duelo ahora","En esta ronda no te toca partida. Espera la siguiente.");
-  const d=I.d,o=d.opps,eye=`Ronda ${I.r} · ${esc(TNR[I.r])}`;
+  const d=I.d,o=d.opps,fr=I.r<=3&&!TRN.test&&((TRN.st||{}).rd||0)>=1&&((TRN.st||{}).rd||0)<=3,eye=fr?`Fase 1 · Ronda ${I.r} de 3 · juega a tu ritmo`:`Ronda ${I.r} · ${esc(TNR[I.r])}`;
   const ty=x=>x.real?"👤 Usuario real":"🤖 NPC";
   const riv=d.tri?`<div class="pb-riv"><span class="pb-vs">VS</span><span class="pb-fl">${o.map(x=>x.flag).join(" ")}</span><span class="pb-nat">${o.map(x=>esc(x.nat)).join(" y ")}</span><span class="pb-ty">Partida de 3</span></div>`
    :`<div class="pb-riv"><span class="pb-vs">VS</span><span class="pb-fl">${o[0].flag}</span><span class="pb-nat">${esc(o[0].nat)}</span><span class="pb-ty">${ty(o[0])}</span></div>`;
@@ -4503,7 +4511,7 @@ var CCE={};
 
  /* ---- acciones ---- */
  const openCal=()=>{TRN.hub=0;TRN.tab="cal";render()};
- async function trnLive(mid){const E=TRN.E,m=E&&E.M.find(x=>x.id==mid);if(!m||m.r!=E.rd||m.tag=="TRI")return toast("Ese duelo ya no está disponible");
+ async function trnLive(mid){const E=TRN.E,m=E&&E.M.find(x=>x.id==mid);if(!m||!(m.r==E.rd||(m.r<=3&&E.rd>=1&&E.rd<=3))||m.tag=="TRI")return toast("Ese duelo ya no está disponible");TRN.f1=m.r<=3?m.r:0;if(!d0ok(m))return toast("⌛ El plazo de esta jornada ya terminó",6000);
   const d=duelOf(m),o=d.opps[0];if(!o.real)return;if(d.rep)return toast("Ya registraste el resultado de este duelo");if(trnPh(m.r)!="open")return toast("La jornada no está abierta");
   if(!rdyDoc(mid,U.uid)||!rdyDoc(mid,o.uid))return toast("Los dos deben confirmar que están listos");
   if(!onlineOK())return toast("🔒 El modo en línea se desbloquea al completar el tutorial y el siguiente duelo de la historia",6000);
@@ -4513,7 +4521,7 @@ var CCE={};
   try{const ref=Co("challenges").doc();await ref.set({from:U.uid,fromName:U.name,to:o.uid,toName:o.name,status:"pending",createdAt:FV.serverTimestamp(),tm:mid,r:m.r});OUT={id:ref.id,to:o.uid,name:o.name};showInc();
    setTimeout(()=>{if(OUT&&OUT.id==ref.id){D("challenges",ref.id).update({status:"expired"}).catch(()=>{});OUT=null;showInc();toast("El reto expiró sin respuesta. Avísale a tu rival y vuelvan a intentar.",6000)}},CHMS+1500)}catch(e){console.error(e);toast("No se pudo enviar el reto")}}
  Object.assign(ACT,{
-  async trdy(b){const mid=b.dataset.m,a=b.dataset.a,E=TRN.E,m=E&&E.M.find(x=>x.id==mid);if(!U||!db||TRN.test)return;if(!m||m.r!=E.rd)return toast("Ese duelo ya no está abierto");if(a=="on"&&trnPh(m.r)!="open")return toast("La jornada no está abierta todavía");
+  async trdy(b){const mid=b.dataset.m,a=b.dataset.a,E=TRN.E,m=E&&E.M.find(x=>x.id==mid);if(!U||!db||TRN.test)return;if(!m||!(m.r==E.rd||(m.r<=3&&E.rd>=1&&E.rd<=3)))return toast("Ese duelo ya no está abierto");TRN.f1=m.r<=3?m.r:0;if(a=="on"&&trnPh(m.r)!="open")return toast("La jornada no está abierta todavía");
    const n=nowS();try{await D("torneo","s1").collection("bets").doc("rdy_"+mid+"_"+U.uid).set({rdy:1,uid:U.uid,name:U.name,mid,ev:"R."+mid,r:m.r,pick:"rdy",amt:0,ts:n,exp:a=="on"?n+RDY_MS:0});toast(a=="on"?"✅ Confirmaste que puedes jugar durante 15 minutos":"Confirmación cancelada",4500)}catch(e){console.error(e);toast("No se pudo guardar tu confirmación")}},
   tlive(b){trnLive(b.dataset.m)},
   tnext(){const I=nextInfo();if(!I||!I.d&&I.k!="free")return;
@@ -4525,7 +4533,7 @@ var CCE={};
    if(me&&ot)return trnLive(mid);if(!me)return ACT.trdy({dataset:{m:mid,a:"on"}});toast("⏳ Ya confirmaste. Esperando a que "+d.opps[0].name+" confirme que puede jugar.",6000)}});
 
  /* contra un usuario real: primero se coordinan (la copia del mazo solo en las últimas horas) */
- {const _p=trnPlay;trnPlay=function(mid){try{const st=TRN.st,E=TRN.E;if(st&&E&&U&&!TRN.test){const m=E.M.find(x=>x.id==mid);if(m&&m.tag!="TRI"&&m.r==E.rd){const o=[m.a,m.b].map(k=>E.P[k]).find(p=>p.uid!=U.uid);if(o&&o.uid&&trnPh(m.r)=="open"){toast("👥 Tu rival es un usuario real: el duelo es en vivo contra él. Confirmen que pueden jugar e inicien el duelo desde el Calendario.",8000);openCal();return}}}}catch(e){console.error(e)}return _p.apply(this,arguments)}}
+ {const _p=trnPlay;trnPlay=function(mid){try{const st=TRN.st,E=TRN.E;if(st&&E&&U&&!TRN.test){const m=E.M.find(x=>x.id==mid);if(m&&m.tag!="TRI"&&(m.r==E.rd||(!TRN.test&&m.r<=3&&E.rd>=1&&E.rd<=3))){const o=[m.a,m.b].map(k=>E.P[k]).find(p=>p.uid!=U.uid);if(o&&o.uid&&trnPh(m.r)=="open"){toast("👥 Tu rival es un usuario real: el duelo es en vivo contra él. Confirmen que pueden jugar e inicien el duelo desde el Calendario.",8000);openCal();return}}}}catch(e){console.error(e)}return _p.apply(this,arguments)}}
 
  /* resultado del duelo en vivo del torneo */
  {const _so=startOnline;startOnline=function(mid,role,m,rp){const r=_so.apply(this,arguments);try{ON.tm=(m&&m.tm)||null}catch(e){}return r}}
@@ -4899,8 +4907,9 @@ var CCE={};
 /* ===== v22 · torneo: mazos secretos · estadística de cartas también en duelos en vivo · horario predeterminado de la Ronda 1 ===== */
 /* Horario predeterminado: la Ronda 1 abre el sábado 28-nov-2026 17:00 y cierra el lunes 30-nov-2026 00:00 (hora de México).
    Si el administrador programa horarios (🗓 Programar horarios), los suyos mandan y esto deja de aplicarse. */
-const TRN_DEF_SC={1:{o:Date.parse("2026-11-28T17:00:00-06:00"),c:Date.parse("2026-11-30T00:00:00-06:00")}};
-function trnWithSc(st){return(st&&st.sc===undefined)?Object.assign({},st,{sc:TRN_DEF_SC}):st}
+var P1_O=Date.parse("2026-11-28T17:00:00-06:00"),F1D={1:Date.parse("2026-12-02T23:59:59-06:00"),2:Date.parse("2026-12-03T23:59:59-06:00"),3:Date.parse("2026-12-04T23:59:59-06:00")};
+var TRN_P1_SC={1:{o:P1_O,c:F1D[1]},2:{o:P1_O,c:F1D[2]},3:{o:P1_O,c:F1D[3]}};
+function trnWithSc(st){if(!st)return st;return Object.assign({},st,{sc:Object.assign({},st.sc||{},TRN_P1_SC)})}
 {const _e=trnEffSt;trnEffSt=function(){return trnWithSc(_e.apply(this,arguments))}}
 /* duelos en vivo contra otro usuario: también registran monstruos destruidos y golpe final */
 {const _so=startOnline;startOnline=function(mid,role,m,rp){try{TSK.onl=!!(m&&m.tm)}catch(e){}return _so.apply(this,arguments)}}
@@ -4951,4 +4960,78 @@ setInterval(trnSyncDeck,20000);
 /* aviso en "Mi duelo": ¿el mazo actual sirve para jugar el torneo? */
 {const _r=trnRes;trnRes=function(){let h=_r.apply(this,arguments);try{const st=TRN.st;if(U&&st&&(st.rd||0)>0&&Object.values(st.real||{}).some(x=>x&&x.uid==U.uid)){const ck=trnCheck(U.col&&U.col.deck);
  h=`<section class="pn" style="padding:10px 14px;border-color:${ck.ok?"#7dff9c88":"#ff9a9a88"}">${ck.ok?`<b style="color:#7dff9c">✔ Tu mazo actual cumple las reglas del torneo.</b> <span class="mut">Es el mismo mazo que usas en tus partidas normales: si lo cambias en Colección, también cambia en el torneo.</span>`:`<b style="color:#ff9a9a">✖ Tu mazo actual no cumple las reglas del torneo y no podrás jugar hasta arreglarlo.</b><div class="mut" style="margin:4px 0 6px">${ck.msgs.map(esc).join("<br>")}</div><button class="go" data-act="gcol">Ir a mi colección y actualizar mi mazo</button>`}</section>`+h}}catch(e){console.error(e)}return h}}
+
+/* ===== v27 · Fase 1 a tu ritmo con límites reales por jornada · resultados NPC al cierre · avisos por cada parte del torneo ===== */
+/* Jornada 1 cierra mié 2-dic, Jornada 2 jue 3-dic, Jornada 3 vie 4-dic (23:59:59 hora de México). Las tres están abiertas desde ya (también la J1, que se había cerrado). */
+function d0ok(m){return !(m&&m.r<=3&&nowS()>=F1D[m.r]&&!(TRN.res&&U&&TRN.res[m.id+"_"+U.uid]))}
+/* Estado de la Fase 1: antes del cierre real, la ronda es siempre la 1 (las 3 jornadas abiertas) y se ignoran cierres viejos; después pasa a la Fase 2 */
+function trnP1(st){try{if(!st||st.__t||!((st.rd||0)>=1))return st;
+  const o=st.p1o||{rd:st.rd,cl:st.cl||{}},dh0=st.dh==null?0:st.dh;
+  /* sin cierre del administrador: la Fase 1 sigue "en pausa" (aunque pasen los plazos) hasta que él la cierre */
+  if(!st.p1end){const cl=Object.assign({},st.cl);delete cl[1];delete cl[2];delete cl[3];return Object.assign({},st,{rd:1,cl,hrs:0,dl:0,dh:0,eff:0,p1o:o})}
+  const end=st.p1end,c=i=>Math.min(F1D[i],end),cl=Object.assign({},o.cl,{1:c(1),2:c(2),3:c(3)}),rd0=o.rd||1;
+  if(rd0<4)return Object.assign({},st,{rd:4,cl,t4:end,eff:1,p1o:o,dh:dh0});
+  const x={rd:rd0,cl,p1o:o,dh:dh0};if(rd0==4&&(!st.t4||st.t4<end))x.t4=end;return Object.assign({},st,x)}catch(e){console.error(e);return st}}
+/* Panel «Fase 1 · tus 3 jornadas» */
+{const _r=trnRes;trnRes=function(){let h=_r.apply(this,arguments);try{const st=TRN.st,E=TRN.E;if(!U||!st||!E||TRN.test||!((st.rd||0)>=1&&(st.rd||0)<=3))return h;const me=Object.values(E.P).find(p=>p.uid==U.uid);if(!me)return h;
+  const ms=E.M.filter(m=>m.r<=3&&(m.a==me.k||m.b==me.k)).sort((a,b)=>a.r-b.r);if(!ms.length)return h;
+  const rows=ms.map(m=>{const o=E.P[m.a==me.k?m.b:m.a],rp=TRN.res[m.id+"_"+U.uid],n=nowS(),cl=F1D[m.r];
+   const est=rp?(rp.w?'<b style="color:#7dff9c">🏆 Ganado</b>':'<b style="color:#ff9a9a">Derrota</b>'):n>=cl?(m.w==null?'<b style="color:#ffb35c">⌛ No jugado · derrota por default pendiente de decisión del administrador</b>':m.w==me.k?'<b style="color:#7dff9c">Victoria (decidido por el administrador)</b>':'<b style="color:#ff9a9a">⌛ Derrota por default</b>'):'<b style="color:#ffd86b">Pendiente</b> · cierra '+fmtDT(cl)+' (en '+cdT(cl)+')';
+   const btn=(!rp&&n<cl)?`<button class="${m.r==(trnMine().cur||{}).r?"go":""}" data-act="tplay" data-id="${esc(m.id)}" style="margin-left:auto">Jugar</button>`:"";
+   return`<div class="tm"><b style="min-width:92px">Jornada ${m.r}</b><span>${TN.N[o.ni][2]} ${esc(o.name)} · ${o.uid?"👤 usuario":"🤖 NPC"}</span><span style="text-align:left;min-width:220px">${est}</span>${btn}</div>`}).join("");
+  const pn=`<section class="pn" style="border-color:#ffd86b88"><h3 style="margin:0 0 4px">🗓 Fase 1 · tus 3 jornadas</h3><p class="mut" style="margin:0 0 6px">Juega cada jornada cuando quieras (puedes jugar las 3 seguidas). Los límites reales son: J1 miércoles 2, J2 jueves 3 y J3 viernes 4 de diciembre, 11:59 p. m. (hora de México). Los resultados de los NPC aparecen al cerrar cada jornada.</p>${rows}</section>`;
+  const mk='🏆 Torneo</b></div>',i=h.indexOf(mk);return i>-1?h.slice(0,i+mk.length)+pn+h.slice(i+mk.length):pn+h}catch(e){console.error(e)}return h}}
+/* Jugar: respeta el límite de CADA jornada */
+{const _p=trnPlay;trnPlay=function(mid){try{const E=TRN.E,st=TRN.st;if(E&&st&&U&&!TRN.test){const m=E.M.find(x=>x.id==mid);if(m&&m.r<=3&&(st.rd||0)>=1&&(st.rd||0)<=3){TRN.f1=m.r;if(!d0ok(m))return toast("⌛ El plazo de la Jornada "+m.r+" terminó el "+fmtDT(F1D[m.r]),6000)}}}catch(e){console.error(e)}return _p.apply(this,arguments)}}
+/* Al cerrar cada jornada se revelan los resultados de los NPC */
+{let last=Date.now();setInterval(()=>{try{const n=Date.now();if([1,2,3].some(i=>F1D[i]>last&&F1D[i]<=n+500)){TNN.ver++;if(TRN.raw)TRN.st=trnEffSt(TRN.raw);trnRe()}last=n}catch(e){}},5000)}
+/* Avisos: a cada inscrito, cuando va a empezar o empezó una nueva parte del torneo (llegan por el sistema de notificaciones, aunque estén sin conexión) */
+const TRN_PARTS={4:"Fase 2 · Reagrupación",7:"Eliminación · 36 jugadores",8:"Eliminación · 18 jugadores",9:"Partidas de 3 · 9 jugadores",10:"Liga de 6",15:"Semifinales",16:"Final y tercer lugar"};
+async function trnBroadcast(key,t,x){if(!U||!db)return;const ref=D("torneo","s1");let to=null;
+  try{await db.runTransaction(async tx=>{const s=await tx.get(ref),d=s.data()||{};to=null;if(!s.exists||(d.nsent&&d.nsent[key]))return;const u=new Set();Object.values(d.real||{}).forEach(p=>{if(p&&p.uid&&!trnIsAuto(p.name))u.add(p.uid)});tx.update(ref,{["nsent."+key]:Date.now()});to=[...u]});
+   if(!to||!to.length)return;for(let i=0;i<to.length;i+=400){const bt=db.batch();to.slice(i,i+400).forEach(id=>bt.set(Co("notifs").doc(),{to:id,t,x,ts:Date.now()}));await bt.commit()}}catch(e){console.error("[aviso torneo]",e)}}
+function trnPartTick(){try{if(!U||!db||TRN.test||!TRN.st||!TRN.E||!trnVis())return;const st=TRN.st,rd=st.rd||0,n=Date.now();if(rd<1)return;
+  const reg=Object.values(st.real||{}).some(p=>p&&p.uid==U.uid);if(!reg&&!U.admin)return;
+  const lk=k=>{try{return localStorage.getItem("trn27|"+U.uid+"|"+k)}catch(e){return null}},ls=k=>{try{localStorage.setItem("trn27|"+U.uid+"|"+k,"1")}catch(e){}};
+  const send=(k,t,x)=>{if(lk(k))return;ls(k);trnBroadcast(k,t,x)};
+  const end=Math.min(F1D[3],st.p1end||1e18);
+  if(rd<=3&&n<end){send("p1v2","🏆 Fase 1 abierta: juega a tu ritmo","Ya puedes jugar tus 3 jornadas cuando quieras. Límites: J1 miércoles 2, J2 jueves 3 y J3 viernes 4 de diciembre, 11:59 p. m. (hora de México).");
+   }
+  if(rd<=3&&!st.p1end&&n>=F1D[3])send("p1fin","🏁 Terminó la Fase 1","Se cerró el plazo de las 3 jornadas. La Fase 2 empieza cuando el administrador la programe; te avisaremos.")
+  if(rd>=4){const r=Object.keys(TRN_PARTS).map(Number).filter(x=>x<=rd).pop();if(r)send("go"+r,"🏆 Empezó: "+TRN_PARTS[r],"Entra al torneo para ver tu duelo y los límites de tiempo."+((st.sc||{})[r]&&st.sc[r].c?" Cierra el "+fmtDT(st.sc[r].c)+".":""))}
+  Object.keys(TRN_PARTS).map(Number).filter(r=>r>=7&&r>rd).forEach(r=>{const o=(st.sc||{})[r]&&st.sc[r].o;if(o&&o>n&&o-n<=36e5)send("pre"+r,"⏰ Va a empezar: "+TRN_PARTS[r],"Abre "+fmtDT(o)+". ¡Prepárate!")});
+  /* recordatorios locales de las jornadas pendientes de la Fase 1 */
+  if(reg&&rd<=3){const E=TRN.E,me=Object.values(E.P).find(p=>p.uid==U.uid);if(me)E.M.filter(m=>m.r<=3&&(m.a==me.k||m.b==me.k)).forEach(m=>{if(TRN.res[m.id+"_"+U.uid])return;const left=F1D[m.r]-nowS();if(left<=0)return;for(const h of [1,6,24])if(left<=h*36e5){trnNtf("⏳ Te quedan "+(h==1?"menos de 1 hora":"menos de "+h+" horas")+" para jugar la Jornada "+m.r+" del torneo.","j"+m.r+"_"+h);break}})}
+ }catch(e){console.error("[partes torneo]",e)}}
+setInterval(trnPartTick,20000);setTimeout(trnPartTick,8000);
+{const _re=trnRe;trnRe=function(){const r=_re.apply(this,arguments);setTimeout(trnPartTick,1500);return r}}
+
+/* ===== v27b · partidos no jugados = derrota por default PENDIENTE de decisión del administrador · sacar a un jugador y meter un NPC ===== */
+const ffWho=m=>[m.a,m.b].filter(k=>{const p=TRN.E.P[k];return p.uid&&!TRN.res[m.id+"_"+p.uid]});
+function trnFfList(){const E=TRN.E,st=TRN.st;if(!E||!st||TRN.test)return[];const rd=st.rd||0;if(rd<1||rd>3)return[];const n=nowS();
+  return E.M.filter(m=>m.r<=3&&m.tag!="TRI"&&m.w==null&&n>=F1D[m.r]&&ffWho(m).length)}
+async function trnNotifyAdmin(key,t,x){if(!U||!db)return;key=key.replace(/[^A-Za-z0-9_]/g,"_");const ref=D("torneo","s1");let ok=false;
+  try{await db.runTransaction(async tx=>{const s=await tx.get(ref),d=s.data()||{};ok=false;if(!s.exists||(d.nsent&&d.nsent[key]))return;tx.update(ref,{["nsent."+key]:Date.now()});ok=true});
+   if(!ok)return;const q=await Co("users").where("nk","==",ADMIN_NK).get();const bt=db.batch();q.docs.forEach(d=>bt.set(Co("notifs").doc(),{to:d.id,t,x,ts:Date.now()}));await bt.commit()}catch(e){console.error("[aviso admin]",e)}}
+function trnFfTick(){try{if(!U||!db||TRN.test||!TRN.E||!trnVis())return;const L=trnFfList();if(!L.length)return;
+  const E=TRN.E,byR={};L.forEach(m=>(byR[m.r]=byR[m.r]||[]).push(m));
+  Object.keys(byR).forEach(r=>{const ks=new Set();byR[r].forEach(m=>ffWho(m).forEach(k=>ks.add(k)));const nm=[...ks].map(k=>E.P[k].name);
+   const cnt={};L.forEach(m=>ffWho(m).forEach(k=>cnt[k]=(cnt[k]||0)+1));const all=nm.length&&+r==3?[...ks].filter(k=>cnt[k]>=3).map(k=>E.P[k].name):[];
+   const key="ffl_"+r;try{if(localStorage.getItem("trn27|"+U.uid+"|"+key))return;localStorage.setItem("trn27|"+U.uid+"|"+key,"1")}catch(e){}
+   trnNotifyAdmin("ff"+r,"⚠ Derrota por default pendiente · Jornada "+r,nm.slice(0,12).join(", ")+(nm.length>12?" y "+(nm.length-12)+" más":"")+" no jugó"+(nm.length>1?"ron":"")+" a tiempo. Quedó como partido pendiente hasta que decidas (Torneo → Administración → Pendientes por default)."+(all.length?" Perdieron los 3 encuentros: "+all.join(", ")+" (puedes sacarlos y meter un NPC).":""))})}catch(e){console.error("[pendientes]",e)}}
+setInterval(trnFfTick,20000);setTimeout(trnFfTick,9000);
+{const _re=trnRe;trnRe=function(){const r=_re.apply(this,arguments);setTimeout(trnFfTick,1500);return r}}
+/* sección del administrador */
+{const _a=trnAdm;trnAdm=function(){const h=_a.apply(this,arguments);try{if(!h||!U||!U.admin||TRN.test||!TRN.E||!TRN.st)return h;const E=TRN.E,L=trnFfList(),st=TRN.st,rd=st.rd||0;if(rd<1||rd>3)return h;
+  const cnt={};L.forEach(m=>ffWho(m).forEach(k=>cnt[k]=(cnt[k]||0)+1));
+  const rows=L.map(m=>{const w=ffWho(m);return`<div class="tm"><b style="min-width:70px">Jornada ${m.r}</b><span>${tnP(m.a)} vs ${tnP(m.b)}</span><span style="text-align:left">No jugó: <b>${w.map(k=>esc(E.P[k].name)).join(", ")}</b></span><button class="mini" data-act="tdfw" data-id="${esc(m.id)}" data-w="${m.a}">Gana ${esc(E.P[m.a].name)}</button><button class="mini" data-act="tdfw" data-id="${esc(m.id)}" data-w="${m.b}">Gana ${esc(E.P[m.b].name)}</button></div>`}).join("");
+  const pl=Object.keys(cnt).map(k=>{const p=E.P[k];return`<div class="tm"><span>${tnP(k)} · ${TN.N[p.ni][1]}</span><span style="text-align:left">${cnt[k]>=3?'<b style="color:#ff9a9a">⚠ perdió los 3 por default</b>':"Pendientes por default: <b>"+cnt[k]+"</b>"}</span><button class="mini" data-act="tdnpc" data-k="${k}">🤖 Sacar y meter un NPC</button></div>`}).join("");
+  const sec=`<section class="pn" style="border-color:#ffb35c88"><h3 style="margin-top:0">⚠ Pendientes por default${L.length?" ("+L.length+")":""}</h3><p class="mut" style="margin-top:0">Quien no juega su jornada a tiempo pierde por default, pero el partido queda <b>pendiente</b> hasta que decidas. Elige quién gana, o saca al jugador y mete un NPC (el NPC simula sus partidos). La Fase 1 queda en pausa hasta que tú la cierres con «siguiente»; si la cierras con pendientes, cuentan como derrota por default.</p>${L.length?rows+"<h4 style=\"margin:10px 0 4px;color:#ffd86b\">Jugadores con pendientes</h4>"+pl:'<p class="mut" style="margin:0">No hay partidos pendientes por default.</p>'}</section>`;
+  return h+sec}catch(e){console.error(e)}return h}}
+Object.assign(ACT,{async tdfw(b){if(!U||!U.admin||!db||TRN.test)return;const id=b.dataset.id,w=b.dataset.w;try{await D("torneo","s1").update({ov:Object.assign({},(TRN.st||{}).ov||{},{[id]:w})});toast("✅ Decisión guardada")}catch(e){console.error(e);toast("No se pudo guardar")}},
+ async tdnpc(b){if(!U||!U.admin||!db||TRN.test)return;const E=TRN.E,k=b.dataset.k,p=E&&E.P[k];if(!p||!p.uid)return;const nk=TN.N[p.ni][0],key=nk=="mx"?String(p.s):nk+"_"+p.s,d0=TN.ro(nk,p.s);
+  if(!confirm("¿Sacar a "+p.name+" del torneo y poner en su lugar a un NPC ("+d0.n+", nivel "+d0.lv+")?\n\nEl NPC simulará todos sus partidos (incluidos los ya jugados de la Fase 1) y se borran las decisiones manuales de esos partidos."))return;
+  try{await db.runTransaction(async tx=>{const ref=D("torneo","s1"),s=await tx.get(ref),d=s.data()||{};if(!(d.real||{})[key])throw"Ese jugador ya no está inscrito en ese lugar";const ov={};Object.keys(d.ov||{}).forEach(id=>{const q=id.split(".");if(q[2]!=k&&q[3]!=k)ov[id]=d.ov[id]});tx.update(ref,{["real."+key]:FV.delete(),ov})});toast("🤖 "+p.name+" salió: ahora lo juega "+d0.n+" (NPC)",6000)}catch(e){console.error(e);toast(typeof e=="string"?e:"No se pudo hacer el cambio",6000)}}});
+{const _t=ACT.tadm;ACT.tadm=async function(b){try{const a=b&&b.dataset&&b.dataset.a;if(a=="next"&&U&&U.admin&&!TRN.test&&(TRN.st.rd||0)<=3){const n=trnFfList().length;if(n&&!confirm("⚠ Hay "+n+" partido(s) pendientes por default sin resolver.\n\nSi cierras la Fase 1 ahora, contarán como derrota por default. ¿Continuar?"))return}}catch(e){}return _t.apply(this,arguments)}}
+
 </script></body></html>
