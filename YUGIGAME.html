@@ -990,7 +990,7 @@ META=normMeta(d);attachSeason(META.cur);syPaint()},()=>{}))}
 const xpFor=L=>25*L*(L-1),lvlOf=xp=>Math.floor((1+Math.sqrt(1+(xp||0)/6.25))/2),myLv=()=>lvlOf(U.xp);
 function prog(){const sp=((U.sp||{})[STY.sid])||{};if(STY.sid!="s1")return sp;const o={...((U.story||{}).done||{})};for(const k in sp)o[k]=Math.max(o[k]||0,sp[k]);return o}
 const nDone=id=>prog()[id]||0,parentsOf=id=>Object.keys(STY.nodes).filter(k=>(STY.nodes[k].next||[]).includes(id));
-function nState(id){const n=STY.nodes[id];if(!n)return"lock";if(nDone(id)>0)return"done";const ps=parentsOf(id);if(ps.some(p=>(STY.nodes[p].next||[]).some(s=>s!=id&&nDone(s)>0)))return"lock";const ok=!ps.length||(n.need=="all"?ps.every(p=>nDone(p)>0):ps.some(p=>nDone(p)>0));if(!ok)return"lock";return(n.minLv||0)>myLv()?"lvl":"open"}
+function nState(id){const n=STY.nodes[id];if(!n)return"lock";if(nDone(id)>0)return"done";const ps=parentsOf(id);if(ps.some(p=>(STY.nodes[p].next||[]).some(s=>s!=id&&nDone(s)>0)))return"lock";const ok=!ps.length||(n.need=="all"?(ps.some(p=>nDone(p)>0)&&ps.every(p=>nDone(p)>0||parentsOf(p).some(q=>(STY.nodes[q].next||[]).some(s=>s!=p&&nDone(s)>0)))):ps.some(p=>nDone(p)>0));if(!ok)return"lock";return(n.minLv||0)>myLv()?"lvl":"open"}
 const isOpenS=id=>{const s=nState(id);return s=="open"||s=="done"};
 function seasonInfo(){const ids=Object.keys(STY.nodes),total=ids.length,done=ids.filter(i=>nDone(i)>0).length;let over=0,left="";if(/^\d{4}-\d{2}-\d{2}$/.test(STY.end||"")){const ms=new Date(STY.end+"T23:59:59").getTime()-Date.now();if(ms<=0){over=1;left="Temporada finalizada"}else{const dd=Math.floor(ms/864e5),hh=Math.floor(ms%864e5/36e5);left=dd>0?`Termina en ${dd} d ${hh} h`:`Termina en ${hh} h`}}return{total,done,pct:total?Math.round(done/total*100):0,over,left}}
 function layers(){const ids=Object.keys(STY.nodes),dep={};ids.forEach(i=>dep[i]=0);for(let it=0;it<=ids.length;it++){let ch=0;ids.forEach(i=>(STY.nodes[i].next||[]).forEach(j=>{if(dep[j]!=null&&dep[j]<dep[i]+1&&dep[i]+1<=ids.length){dep[j]=dep[i]+1;ch=1}}));if(!ch)break}
@@ -2172,20 +2172,29 @@ const hasCards=p=>{const q=P[p];return !!q&&(q.hand.length>0||q.A.some(Boolean)|
 const cardless=p=>{const q=P[p];return !!q&&!q.out&&!q.deck.length&&!hasCards(p)};
 
 /* ===== Misiones diarias y semanales ===== */
+const MS_N={d:5,w:5};
 const MS_D=[
- {id:"d_sum10",t:"sum",n:10,txt:"Invoca 10 monstruos",g:80},
- {id:"d_sum20",t:"sum",n:20,txt:"Invoca 20 monstruos",g:140},
- {id:"d_win1",t:"win",n:1,txt:"Gana 1 duelo",g:120},
- {id:"d_play2",t:"play",n:2,txt:"Juega 2 duelos",g:70},
- {id:"d_atk5",t:"atk",n:5,txt:"Ataca 5 veces",g:70},
- {id:"d_trio1",t:"trio",n:1,txt:"Juega 1 duelo de Trío",g:110}];
+  {id:"d_sum10",t:"sum",n:15,txt:"Invoca 15 monstruos",g:120},
+  {id:"d_sum20",t:"sum",n:30,txt:"Invoca 30 monstruos",g:220},
+  {id:"d_win1",t:"win",n:2,txt:"Gana 2 duelos",g:200},
+  {id:"d_win3",t:"win",n:3,txt:"Gana 3 duelos",g:350,pk:"p1"},
+  {id:"d_play2",t:"play",n:4,txt:"Juega 4 duelos",g:130},
+  {id:"d_atk5",t:"atk",n:12,txt:"Ataca 12 veces",g:130},
+  {id:"d_trio1",t:"trio",n:2,txt:"Juega 2 duelos de Trío",g:200},
+  {id:"d_onl2",t:"onl",n:2,txt:"Juega 2 duelos en línea",g:240},
+  {id:"d_onlw1",t:"onlw",n:1,txt:"Gana 1 duelo en línea",g:320,pk:"p1"},
+  {id:"d_stw1",t:"storyw",n:1,txt:"Gana 1 duelo del modo Historia",g:180}];
 const MS_W=[
- {id:"w_sum60",t:"sum",n:60,txt:"Invoca 60 monstruos",g:300,pk:"p1"},
- {id:"w_win5",t:"win",n:5,txt:"Gana 5 duelos",g:350,pk:"p1"},
- {id:"w_trio2",t:"triow",n:2,txt:"Gana 2 duelos de Trío",g:500,pk:"p2"},
- {id:"w_onl5",t:"onl",n:5,txt:"Juega 5 duelos en línea",g:400,pk:"p1"},
- {id:"w_atk40",t:"atk",n:40,txt:"Ataca 40 veces",g:250},
- {id:"w_play10",t:"play",n:10,txt:"Juega 10 duelos",g:300,pk:"p1"}];
+  {id:"w_sum60",t:"sum",n:120,txt:"Invoca 120 monstruos",g:550,pk:"p1"},
+  {id:"w_win5",t:"win",n:10,txt:"Gana 10 duelos",g:700,pk:"p1"},
+  {id:"w_trio2",t:"triow",n:4,txt:"Gana 4 duelos de Trío",g:900,pk:"p2"},
+  {id:"w_onl5",t:"onl",n:10,txt:"Juega 10 duelos en línea",g:750,pk:"p1"},
+  {id:"w_atk40",t:"atk",n:90,txt:"Ataca 90 veces",g:450},
+  {id:"w_play10",t:"play",n:18,txt:"Juega 18 duelos",g:550,pk:"p1"},
+  {id:"w_onlw3",t:"onlw",n:4,txt:"Gana 4 duelos en línea",g:900,pk:"p2"},
+  {id:"w_stw5",t:"storyw",n:6,txt:"Gana 6 duelos del modo Historia",g:650,pk:"p1"},
+  {id:"w_win20",t:"win",n:20,txt:"Gana 20 duelos",g:1200,pk:"p2"},
+  {id:"w_triop",t:"trio",n:6,txt:"Juega 6 duelos de Trío",g:800,pk:"p1"}];
 const msPad=n=>String(n).padStart(2,"0");
 function msKeys(){const d=new Date(nowS()),dk=d.getFullYear()+"-"+msPad(d.getMonth()+1)+"-"+msPad(d.getDate());
  const m=new Date(d.getFullYear(),d.getMonth(),d.getDate()-((d.getDay()+6)%7));
@@ -2194,7 +2203,7 @@ function msEnsure(){if(!U)return null;const K=msKeys(),s=U.ms=U.ms||{};
  if(s.d!==K.d){s.d=K.d;s.dp={};s.dc={}}if(s.w!==K.w){s.w=K.w;s.wp={};s.wc={}}
  s.dp=s.dp||{};s.dc=s.dc||{};s.wp=s.wp||{};s.wc=s.wc||{};return s}
 function msList(k){const K=msKeys(),r=rlSeed("ms|"+k+"|"+K[k]+"|"+U.uid),pool=(k=="d"?MS_D:MS_W).slice();
- for(let i=pool.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}return pool.slice(0,3)}
+ for(let i=pool.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}return pool.slice(0,MS_N[k])}
 let msT=null,msDirty=0,msSaving=0,msErr=0;
 /* fusiona el progreso local con el del servidor: nunca se pierde nada (máximo de avance, unión de reclamadas) */
 function msMerge(a,b){a=a||{};b=b||{};const r={...b,...a};r.u=Math.max(a.u||0,b.u||0);
@@ -2525,7 +2534,7 @@ Object.assign(ACT,{gmig(){foOpen()}});
 /* ---- admin: palomear misiones de un usuario ---- */
 const MSA={sel:null,q:"",users:null};
 function msListFor(k,uid){const K=msKeys(),r=rlSeed("ms|"+k+"|"+K[k]+"|"+uid),pool=(k=="d"?MS_D:MS_W).slice();
- for(let i=pool.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}return pool.slice(0,3)}
+ for(let i=pool.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}return pool.slice(0,MS_N[k])}
 function msaNorm(ms){const K=msKeys();ms=JSON.parse(JSON.stringify(ms||{}));
  if(ms.d!==K.d){ms.d=K.d;ms.dp={};ms.dc={}}if(ms.w!==K.w){ms.w=K.w;ms.wp={};ms.wc={}}
  ms.dp=ms.dp||{};ms.dc=ms.dc||{};ms.wp=ms.wp||{};ms.wc=ms.wc||{};return ms}
@@ -5068,5 +5077,36 @@ Object.assign(ACT,{
    await D("torneo","s1").update(up);
    const bt=db.batch();who.forEach(p=>bt.set(Co("notifs").doc(),{to:p.uid,t:"⏱ Tienes 24 horas más",x:"El administrador te dio más tiempo para jugar tu Jornada "+m.r+". Nuevo límite: "+fmtMX(ts)+".",ts:Date.now()}));await bt.commit().catch(()=>{});
    toast("⏱ Prórroga guardada hasta "+fmtMX(ts)+" · avisé a "+who.map(p=>p.name).join(", "),6000)}catch(e){console.error(e);toast("No se pudo guardar la prórroga")}}});
+
+/* ===== v28 · misiones (más y más difíciles) · racha de 7 días en línea → 🎁 Ruleta secreta · hooks nuevos ===== */
+/* Premios de la ruleta secreta: PROGRAMAR AQUÍ (mismo formato que la ruleta diaria: {k:"gold",v:500,w:10} · {k:"xp",v:200,w:10} · {k:"pack",t:"p2",n:1,w:5}; w = peso/probabilidad).
+   También se pueden guardar en Firestore: config/secret_roulette → {pool:[...]}; si existe ahí, manda sobre esta lista. Mientras esté vacía, los giros se guardan y no se entrega nada. */
+const SECRET_POOL=[];
+const ONS={ld:0,busy:0};
+const onsDay=t=>{const d=new Date(t==null?nowS():t);return d.getFullYear()+"-"+msPad(d.getMonth()+1)+"-"+msPad(d.getDate())};
+const onsPrev=()=>{const d=new Date(nowS());d.setDate(d.getDate()-1);return onsDay(d.getTime())};
+function onsSt(){const o=(U&&U.ons)||{},td=onsDay(),n=(o.l==td||o.l==onsPrev())?(o.n||0):0;return{n:Math.min(6,n),today:o.l==td,t:o.t||0}}
+async function onsLoad(){if(!U||!db||ONS.ld)return;ONS.ld=1;try{const s=await D("users",U.uid).get();U.ons=(s.data()||{}).ons||{};if(VW=="ms"&&app.style.display!="none")render()}catch(e){ONS.ld=0}}
+/* se llama al terminar un duelo en línea contra otra persona (≥6 turnos) */
+async function onsPlayed(){if(!U||!db)return;const uid=U.uid,td=onsDay(),pv=onsPrev();let out=null,got=0;
+  try{await db.runTransaction(async tx=>{const r=D("users",uid),s=await tx.get(r),o=Object.assign({n:0,l:"",t:0},(s.data()||{}).ons||{});got=0;if(o.l==td){out=null;return}
+    o.n=(o.l==pv?o.n:0)+1;o.l=td;if(o.n>=7){o.n=0;o.t=(o.t||0)+1;got=1}tx.update(r,{ons:o});out=o});
+   if(out&&U&&U.uid==uid){U.ons=out;toast(got?"🔥 ¡7 días seguidos jugando en línea! Ganaste un giro de la 🎁 Ruleta secreta (míralo en Misiones)":"🔥 Racha en línea: "+out.n+"/7 días",got?9000:4500);if(VW=="ms"&&app.style.display!="none")render()}}catch(e){console.error("[racha]",e)}}
+{const _e=end;end=function(win){const was=G.over;const r=_e.apply(this,arguments);try{if(!was&&G.over){if(ON.on&&!ON.spec&&G.n>=6)onsPlayed();if(win){if(ON.on&&!ON.spec&&G.n>=6)mEv("onlw");if(STORY.cur&&!STORY.cur.tourn&&!ON.on)mEv("storyw")}}}catch(e){console.error(e)}return r}}
+function onsPanel(){const s=onsSt(),dots=Array.from({length:7},(_,i)=>`<span style="display:inline-flex;width:34px;height:34px;border-radius:50%;align-items:center;justify-content:center;font-weight:800;margin:0 4px 4px 0;${i<s.n+(s.today&&s.n==0&&false?1:0)?"background:linear-gradient(#ffd86b,#e0a823);color:#1a1200":"background:#ffffff14;color:#aab;border:1px solid #ffffff22"}">${i<s.n?"🔥":i==6?"🎁":i+1}</span>`).join("");
+  return`<div class="pn" style="border:1.5px solid #ff9d2e88"><h2 style="margin-top:0">🔥 Racha en línea · 7 días</h2><p class="mut" style="margin:0 0 8px">Juega al menos <b>1 duelo en línea con otra persona</b> cada día. Si completas <b>7 días seguidos</b>, ganas un giro de la <b>🎁 Ruleta secreta</b>. Si te saltas un día, la racha se reinicia.</p><div>${dots}</div><div class="mut" style="margin:4px 0 8px">${s.today?"✔ Hoy ya cuenta.":"Hoy todavía no cuenta: juega un duelo en línea."} · Racha: <b>${s.n}</b>/7</div>${s.t>0?`<button data-act="onsspin" style="width:100%">🎁 GIRAR RULETA SECRETA${s.t>1?" (×"+s.t+")":""}</button>`:""}${U&&U.admin?`<button class="ghost mini" data-act="onsgive" style="margin-top:6px">🧪 +1 giro (prueba, solo admin)</button>`:""}</div>`}
+{const _r=rMs;rMs=function(){onsLoad();const h=_r.apply(this,arguments);return h.replace("<h1>MISIONES</h1>","<h1>MISIONES</h1>"+onsPanel())}}
+async function onsPool(){try{const s=await D("config","secret_roulette").get();if(s.exists&&Array.isArray((s.data()||{}).pool))return s.data().pool}catch(e){}return SECRET_POOL}
+Object.assign(ACT,{
+ async onsspin(){if(ONS.busy||!U||!db)return;if(!onsSt().t)return;ONS.busy=1;
+  try{const raw=await onsPool(),pool=raw.map(p=>p.k=="pack"?{k:"pack",t:PKI[p.t]?p.t:"p1",n:Math.max(1,Math.min(20,Math.floor(+p.n||1))),w:Math.max(.1,+p.w||1)}:{k:p.k=="xp"?"xp":"gold",v:Math.max(1,Math.floor(+p.v||1)),w:Math.max(.1,+p.w||1)});
+   if(!pool.length){ONS.busy=0;return toast("🎁 La ruleta secreta todavía no está lista. Tu giro queda guardado.",6000)}
+   const sum=pool.reduce((a,p)=>a+p.w,0);let x=rlRand()*sum,pick=pool[pool.length-1];for(const p of pool){x-=p.w;if(x<0){pick=p;break}}
+   const pz=Object.assign({},pick);pz.lab=rlLab(pz);
+   await db.runTransaction(async tx=>{const r=D("users",U.uid),s=await tx.get(r),d=s.data()||{},o=Object.assign({n:0,l:"",t:0},d.ons||{});if(!(o.t>0))throw"NOTOKEN";o.t--;const u={ons:o};if(pz.k=="gold")u.gold=FV.increment(pz.v);else if(pz.k=="xp")u.xp=FV.increment(pz.v);else u["col.packs."+pz.t]=FV.increment(pz.n||1);tx.update(r,u)});
+   try{const s=await D("users",U.uid).get(),d=s.data()||{};U.gold=d.gold||0;U.xp=d.xp||0;if(d.col)U.col=d.col;U.ons=d.ons||{}}catch(e){}
+   try{snd(523,.15,"sine",.09,784)}catch(e){}ONS.busy=0;rlReveal(pz);try{await checkLevels()}catch(e){}toast("🎁 Ruleta secreta: "+pz.lab,6000);if(VW=="ms")render()}
+  catch(e){ONS.busy=0;toast(e=="NOTOKEN"?"No tienes giros disponibles":"No se pudo girar. Revisa tu conexión e inténtalo de nuevo")}},
+ async onsgive(){if(!U||!U.admin||!db)return;try{await db.runTransaction(async tx=>{const r=D("users",U.uid),s=await tx.get(r),o=Object.assign({n:0,l:"",t:0},(s.data()||{}).ons||{});o.t++;tx.update(r,{ons:o});U.ons=o});toast("🧪 +1 giro de prueba");render()}catch(e){toast("No se pudo")}}});
 
 </script></body></html>
