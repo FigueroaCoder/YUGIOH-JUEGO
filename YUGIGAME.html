@@ -5111,4 +5111,27 @@ Object.assign(ACT,{
   catch(e){ONS.busy=0;toast(e=="NOTOKEN"?"No tienes giros disponibles":"No se pudo girar. Revisa tu conexión e inténtalo de nuevo")}},
  async onsgive(){if(!U||!U.admin||!db)return;try{await db.runTransaction(async tx=>{const r=D("users",U.uid),s=await tx.get(r),o=Object.assign({n:0,l:"",t:0},(s.data()||{}).ons||{});o.t++;tx.update(r,{ons:o});U.ons=o});toast("🧪 +1 giro de prueba");render()}catch(e){toast("No se pudo")}}});
 
+
+/* ===== v-fase2: botón «Iniciar Fase 2» (solo administrador): cierra la Fase 1 y abre la Fase 2 ===== */
+{
+const p2Ready=()=>{try{const raw=TRN.raw||{},st=TRN.st||{};return !!(U&&U.admin&&db&&!TRN.test&&(raw.rd||0)>=1&&!raw.p1end&&(st.rd||0)>=1&&(st.rd||0)<=3)}catch(e){return false}};
+const p2Prev=()=>{try{const E=TRN.E;if(!E||!E.ph1)return"";const nm=ni=>TN.N[ni][2]+" "+TN.N[ni][1];
+ const f=E.ph1.map(g=>g.t[0].ni),s=E.ph1.map(g=>g.t[1].ni),th=E.ph1.map(g=>g.t[2]).sort((a,b)=>b.pts-a.pts),t=th.slice(0,2).map(x=>x.ni);
+ const gs=[[f[0],f[1],s[2],s[3]],[f[2],f[3],s[0],s[1]],[f[4],s[4],t[0],t[1]]];
+ return"\n\nGrupos de la Fase 2:\n"+gs.map((g,i)=>"Grupo "+"ABC"[i]+": "+g.map(nm).join(", ")).join("\n")+(th[1]&&th[2]&&th[1].pts==th[2].pts?"\n\n(Hay empate por el 2.º mejor tercero: lo decide el sistema.)":"")}catch(e){return""}};
+window.trnStartP2=async function(){
+ if(!p2Ready())return toast("La Fase 2 ya inició o no tienes permiso");
+ if(!confirm("¿Iniciar la FASE 2 ahora?\n\nSe cierran las 3 jornadas de la Fase 1 (quien no jugó cuenta como derrota) y pasan los equipos clasificados."+p2Prev()))return;
+ try{const raw=TRN.raw||{},n=Date.now(),u={"cl.1":n,"cl.2":n,"cl.3":n,p1end:n};if((raw.rd||0)<4)u.rd=4;if(raw.hrs)u.dl=n+raw.hrs*36e5;
+  await D("torneo","s1").update(u);toast("🚀 Fase 1 cerrada · ¡empieza la Fase 2!",7000)}
+ catch(e){console.error(e);toast("No se pudo iniciar la Fase 2")}};
+ACT.tp2=function(){window.trnStartP2()};
+{const _a=trnAdm;trnAdm=function(){const h=_a.apply(this,arguments);try{if(!h||!p2Ready())return h;
+ return`<section class="pn" style="border-color:#7dff9c"><h3 style="margin-top:0">🚀 Fase 2</h3><p class="mut" style="margin-top:0">La Fase 1 ya terminó. Al iniciar la Fase 2 se cierran las 3 jornadas y se arman los grupos con los equipos que clasificaron.</p><button class="go" data-act="tp2">🚀 Iniciar Fase 2</button></section>`+h}catch(e){return h}}}
+{let el=null;setInterval(()=>{try{const show=p2Ready()&&typeof VW!=="undefined"&&VW=="trn"&&app.style.display!="none";
+ if(!show){if(el){el.remove();el=null}return}
+ if(!el){el=document.createElement("div");el.id="p2bar";el.style.cssText="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:700;text-align:center;max-width:94vw";
+  el.innerHTML='<button id="p2go" style="font:italic 800 20px Rajdhani,sans-serif;padding:16px 34px;border:0;border-radius:40px;cursor:pointer;background:linear-gradient(#9dffb7,#4cdc82);color:#06220f;box-shadow:0 0 28px #4cff8aaa,0 10px 30px #000a">🚀 INICIAR FASE 2</button>';
+  document.body.appendChild(el);el.querySelector("#p2go").onclick=()=>window.trnStartP2()}}catch(e){}},1000)}
+}
 </script></body></html>
