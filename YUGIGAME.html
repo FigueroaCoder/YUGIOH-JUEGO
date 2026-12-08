@@ -2711,26 +2711,26 @@ function trnEngine(st){if(!TN.G0)TN.G0=TN.G.map(a=>a.slice());{const GD=tnGrDec(
  N.forEach((n,ni)=>{for(let s=0;s<6;s++){const d=TN.ro(n[0],s),rl=n[0]=="mx"?real[s]:real[n[0]+"_"+s];P[ni+":"+s]={k:ni+":"+s,ni,s,name:rl?rl.name:d.n,lv:rl?(trnIsAuto(rl.name)?10:7):d.lv,th:d.th,uid:rl&&!trnIsAuto(rl.name)?rl.uid:null,dk:rl&&!trnIsAuto(rl.name)?rl.deck:null,auto:!!(rl&&trnIsAuto(rl.name)),from:rl&&rl.from||0,nlv:d.lv,sig:n[0]=="jp"&&s<2}}});
  /* jugador automático: sus rivales NPC de la Fase 1 (mismo lugar en las otras 3 naciones de su grupo) son de nivel normal (4-6) */
  Object.values(P).filter(a=>a.auto).forEach(a=>{const g=TN.G.find(x=>x.includes(N[a.ni][0]));if(g)g.forEach(c=>{const q=P[NI[c]+":"+a.s];if(q&&q!==a&&!q.uid&&!q.auto)q.lv=Math.max(4,Math.min(6,q.lv))})});
- const M=[],BR={},MX=NI.mx;
+ const M=[],BR={},MX=NI.mx,p2o=!!st.p2open&&!st.__t,G2={};
  const rep=(m,k)=>{const p=P[k];if(!p.uid)return;const e=res[m.id+"_"+p.uid];const cm=(m.r<=3&&!st.__t)?cl[3]:cl[m.r];return e&&(cm==null||e.ts<=cm)&&(m.r>3||st.__t||e.ts<=FD(m,st)+9e5)?e.w:undefined};
  const ef=(k,r)=>{const p=P[k];return p.from>r?{...p,uid:null,lv:p.nlv}:p};
- const _pg={},prog=r=>{if(_pg[r]!=null)return _pg[r];if(r<=3&&!st.__t&&rd>=1&&rd<=3)return _pg[r]=(Date.now()>=F1D[r]?1:0);let f=1;if(!st.__t&&r<=6&&(r<=3?(rd>=1&&rd<=3):r==rd)){const U0=new Set(Object.values(P).filter(p=>p.uid).map(p=>p.uid));if(U0.size){const d=new Set();for(const k in res){const i=k.lastIndexOf("_"),u=k.slice(i+1),pr=k.slice(0,i).split(".");if(+pr[1]!==r||!U0.has(u))continue;const e=res[k];const cr=r<=3?cl[3]:cl[r];if(cr!=null&&e&&e.ts>cr)continue;d.add(u)}f=Math.min(1,d.size/U0.size)}}return _pg[r]=f};
+ const _pg={},prog=r=>{if(_pg[r]!=null)return _pg[r];if(p2o&&r>=4&&r<=6)return _pg[r]=0;if(r<=3&&!st.__t&&rd>=1&&rd<=3)return _pg[r]=(Date.now()>=F1D[r]?1:0);let f=1;if(!st.__t&&r<=6&&(r<=3?(rd>=1&&rd<=3):r==rd)){const U0=new Set(Object.values(P).filter(p=>p.uid).map(p=>p.uid));if(U0.size){const d=new Set();for(const k in res){const i=k.lastIndexOf("_"),u=k.slice(i+1),pr=k.slice(0,i).split(".");if(+pr[1]!==r||!U0.has(u))continue;const e=res[k];const cr=r<=3?cl[3]:cl[r];if(cr!=null&&e&&e.ts>cr)continue;d.add(u)}f=Math.min(1,d.size/U0.size)}}return _pg[r]=f};
  const sim=m=>{const a=ef(m.a,m.r),b=ef(m.b,m.r);return rlSeed(SIMSALT+"trnm|"+m.id)()<1/(1+Math.exp(-(a.lv-b.lv)*.5))?m.a:m.b};
- const solve=m=>{const A=ef(m.a,m.r),B=ef(m.b,m.r),closed=(m.r<=3&&!st.__t)?(rd>3||Date.now()>=FD(m,st)):rd>m.r;const pd=(m.r<=3&&!st.__t&&rd>=1&&rd<=3),ow=(st.ov||{})[m.id];if(ow&&(ow==m.a||ow==m.b))return ow;if(m.r<=3&&A.auto!==B.auto&&!(A.auto?B:A).uid)return(st.__t||rd>3||Date.now()>=FD(m,st)||(st.sim&&st.sim[TN.G.findIndex(g=>g.includes(N[P[m.a].ni][0]))+"_"+m.r]))?(A.auto?m.a:m.b):null;if(!A.uid&&!B.uid){if(closed||(m.r<=3&&!st.__t&&(st.sim&&st.sim[TN.G.findIndex(g=>g.includes(N[P[m.a].ni][0]))+"_"+m.r])))return sim(m);return rlSeed("trnrv|"+m.id)()<prog(m.r)?sim(m):null}const ra=rep(m,m.a),rb=rep(m,m.b);
+ const solve=m=>{const A=ef(m.a,m.r),B=ef(m.b,m.r),closed=(m.r<=3&&!st.__t)?(rd>3||Date.now()>=FD(m,st)):((p2o&&m.r>=4&&m.r<=6)?false:rd>m.r);const pd=(m.r<=3&&!st.__t&&rd>=1&&rd<=3)||(p2o&&m.r>=4&&m.r<=6),ow=(st.ov||{})[m.id];if(ow&&(ow==m.a||ow==m.b))return ow;if(m.r<=3&&A.auto!==B.auto&&!(A.auto?B:A).uid)return(st.__t||rd>3||Date.now()>=FD(m,st)||(st.sim&&st.sim[TN.G.findIndex(g=>g.includes(N[P[m.a].ni][0]))+"_"+m.r]))?(A.auto?m.a:m.b):null;if(!A.uid&&!B.uid){if(closed||(m.r<=3&&!st.__t&&(st.sim&&st.sim[TN.G.findIndex(g=>g.includes(N[P[m.a].ni][0]))+"_"+m.r]))||(p2o&&m.r>=4&&m.r<=6&&st.sim&&st.sim[G2[P[m.a].ni]+"_"+m.r]))return sim(m);return rlSeed("trnrv|"+m.id)()<prog(m.r)?sim(m):null}const ra=rep(m,m.a),rb=rep(m,m.b);
   if(A.uid&&B.uid){const sa=ra===true?1:ra===false?-1:0,sb=rb===true?1:rb===false?-1:0,sc=sa-sb;if(!(sa&&sb)&&(!closed||pd))return null;return sc>0?m.a:sc<0?m.b:sim(m)}
   const re=A.uid?m.a:m.b,ot=A.uid?m.b:m.a,rr=A.uid?ra:rb;if(rr===true)return re;if(rr===false)return ot;return closed?(pd?null:ot):null};
  const mk=(r,ph,a,b,tag)=>{const m={id:ph+"."+r+"."+a+"."+b,r,ph,a,b,tag:tag||""};m.w=solve(m);(BR[r]=BR[r]||[]).push(m);M.push(m);return m};
  const SCH=[[[0,1],[2,3]],[[0,2],[1,3]],[[0,3],[1,2]]];
- const groupRun=(nats,r0,ph)=>{const ms=[];for(let j=0;j<3;j++){const r=r0+j;if(r>((ph==1&&rd>=1&&!st.__t)?Math.max(rd,3):rd))break;for(const [x,y] of SCH[j])for(let s=0;s<6;s++)ms.push(mk(r,ph,nats[x]+":"+s,nats[y]+":"+s,"G"))}return ms};
+ const groupRun=(nats,r0,ph)=>{const ms=[];for(let j=0;j<3;j++){const r=r0+j;if(r>((ph==1&&rd>=1&&!st.__t)?Math.max(rd,3):(ph==2&&p2o?6:rd)))break;for(const [x,y] of SCH[j])for(let s=0;s<6;s++)ms.push(mk(r,ph,nats[x]+":"+s,nats[y]+":"+s,"G"))}return ms};
  const table=(nats,ms,pp)=>{const t=nats.map(n=>({ni:n,pts:0,w:0,l:0})),f=n=>t.find(x=>x.ni==n);
   ms.forEach(m=>{if(m.w==null)return;const lo=m.w==m.a?m.b:m.a;f(P[m.w].ni).pts+=3;f(P[m.w].ni).w++;f(P[lo].ni).l++;pp[m.w]=(pp[m.w]||0)+3});
   return t.sort((a,b)=>b.pts-a.pts||hs("t"+b.ni)-hs("t"+a.ni))};
- const E={rd,P,M,BR,real,MX,NI,pp1:{},pp2:{},q1:null,ph2:null,q2:null,s36:null,r7:null,r8:null,tri:null,fin:null,lg:null,sf:null,fi:null,champ:null};
+ const E={p2open:p2o,rd,P,M,BR,real,MX,NI,pp1:{},pp2:{},q1:null,ph2:null,q2:null,s36:null,r7:null,r8:null,tri:null,fin:null,lg:null,sf:null,fi:null,champ:null};
  const g1=TN.G.map(g=>g.map(c=>NI[c])),ms1=g1.map(n=>groupRun(n,1,1));
  E.ph1=g1.map((n,i)=>({nats:n,t:table(n,ms1[i],E.pp1)}));
  if(rd>3){const f=E.ph1.map(g=>g.t[0].ni),s=E.ph1.map(g=>g.t[1].ni),th=E.ph1.map(g=>g.t[2]).sort((a,b)=>b.pts-a.pts||hs("t"+b.ni)-hs("t"+a.ni));
   E.q1={f,s,t:th.slice(0,2).map(x=>x.ni)};
-  const gs=[[f[0],f[1],s[2],s[3]],[f[2],f[3],s[0],s[1]],[f[4],s[4],E.q1.t[0],E.q1.t[1]]],ms2=gs.map(n=>groupRun(n,4,2));
+  const gs=[[f[0],f[1],s[2],s[3]],[f[2],f[3],s[0],s[1]],[f[4],s[4],E.q1.t[0],E.q1.t[1]]],ms2=(gs.forEach((g,i)=>g.forEach(n=>{G2[n]=i})),gs.map(n=>groupRun(n,4,2)));
   E.ph2=gs.map((n,i)=>({nats:n,t:table(n,ms2[i],E.pp2)}));
   if(rd>6){E.q2=E.ph2.flatMap(g=>[g.t[0].ni,g.t[1].ni]);
    const sk=k=>[E.pp2[k]||0,E.pp1[k]||0,P[k].lv,hs("s"+k)],cmpS=(a,b)=>{const x=sk(a),y=sk(b);for(let i=0;i<4;i++)if(x[i]!=y[i])return y[i]-x[i];return 0};
@@ -2848,7 +2848,7 @@ async function trnJoin(){if(!U||!db)return;TRN.err=null;const ck=trnCheck(U.col&
 /* ---------- duelo del torneo ---------- */
 async function trnReport(mid,win,place,n){n=n||0;try{const d={mid,uid:U.uid,w:!!win,ts:Date.now()};if(place)d.p=place;await D("torneo","s1").collection("res").doc(mid+"_"+U.uid).set(d);toast(place?"Tu lugar ("+place+".º) quedó registrado en el torneo":win?"🏆 Victoria registrada en el torneo":"Derrota registrada en el torneo",4500)}catch(e){if(n<6)setTimeout(()=>trnReport(mid,win,place,n+1),8000);else toast("No se pudo registrar el resultado del torneo. Avisa al administrador.",7000)}}
 function trnPlay(mid){const E=TRN.E,st=TRN.st;if(!E||!U||!st)return;const m=E.M.find(x=>x.id==mid);if(!m)return toast("No se encontró el partido");
- if(!(m.r==E.rd||(!TRN.test&&m.r<=3&&E.rd>=1&&E.rd<=3)))return toast("Ese partido ya no está abierto o el plazo terminó");
+ if(!(m.r==E.rd||trnPO(m,E)||(!TRN.test&&m.r<=3&&E.rd>=1&&E.rd<=3)))return toast("Ese partido ya no está abierto o el plazo terminó");
  const mem=m.tag=="TRI"?m.mem:[m.a,m.b];if(!mem.some(k=>E.P[k].uid==U.uid))return;
  if(TRN.res[mid+"_"+U.uid])return toast("Ya registraste el resultado de este partido");
  const ck=trnCheck(U.col.deck);if(!ck.ok){toast("Primero actualiza tu mazo en Colección: ya no cumple las reglas del torneo. "+ck.msgs[0],8000);return showApp("col")}
@@ -4546,7 +4546,7 @@ var CCE={};
 
  /* ---- acciones ---- */
  const openCal=()=>{TRN.hub=0;TRN.tab="cal";render()};
- async function trnLive(mid){const E=TRN.E,m=E&&E.M.find(x=>x.id==mid);if(!m||!(m.r==E.rd||(m.r<=3&&E.rd>=1&&E.rd<=3))||m.tag=="TRI")return toast("Ese duelo ya no está disponible");TRN.f1=m.r<=3?m.r:0;TRN.f1m=m.id;if(!d0ok(m))return toast("⌛ El plazo de esta jornada ya terminó",6000);
+ async function trnLive(mid){const E=TRN.E,m=E&&E.M.find(x=>x.id==mid);if(!m||!(m.r==E.rd||trnPO(m,E)||(m.r<=3&&E.rd>=1&&E.rd<=3))||m.tag=="TRI")return toast("Ese duelo ya no está disponible");TRN.f1=m.r<=3?m.r:0;TRN.f1m=m.id;if(!d0ok(m))return toast("⌛ El plazo de esta jornada ya terminó",6000);
   const d=duelOf(m),o=d.opps[0];if(!o.real)return;if(d.rep)return toast("Ya registraste el resultado de este duelo");if(trnPh(m.r)!="open")return toast("La jornada no está abierta");
   if(!rdyDoc(mid,U.uid)||!rdyDoc(mid,o.uid))return toast("Los dos deben confirmar que están listos");
   if(!onlineOK())return toast("🔒 El modo en línea se desbloquea al completar el tutorial y el siguiente duelo de la historia",6000);
@@ -4556,7 +4556,7 @@ var CCE={};
   try{const ref=Co("challenges").doc();await ref.set({from:U.uid,fromName:U.name,to:o.uid,toName:o.name,status:"pending",createdAt:FV.serverTimestamp(),tm:mid,r:m.r});OUT={id:ref.id,to:o.uid,name:o.name};showInc();
    setTimeout(()=>{if(OUT&&OUT.id==ref.id){D("challenges",ref.id).update({status:"expired"}).catch(()=>{});OUT=null;showInc();toast("El reto expiró sin respuesta. Avísale a tu rival y vuelvan a intentar.",6000)}},CHMS+1500)}catch(e){console.error(e);toast("No se pudo enviar el reto")}}
  Object.assign(ACT,{
-  async trdy(b){const mid=b.dataset.m,a=b.dataset.a,E=TRN.E,m=E&&E.M.find(x=>x.id==mid);if(!U||!db||TRN.test)return;if(!m||!(m.r==E.rd||(m.r<=3&&E.rd>=1&&E.rd<=3)))return toast("Ese duelo ya no está abierto");TRN.f1=m.r<=3?m.r:0;TRN.f1m=m.id;if(a=="on"&&trnPh(m.r)!="open")return toast("La jornada no está abierta todavía");
+  async trdy(b){const mid=b.dataset.m,a=b.dataset.a,E=TRN.E,m=E&&E.M.find(x=>x.id==mid);if(!U||!db||TRN.test)return;if(!m||!(m.r==E.rd||trnPO(m,E)||(m.r<=3&&E.rd>=1&&E.rd<=3)))return toast("Ese duelo ya no está abierto");TRN.f1=m.r<=3?m.r:0;TRN.f1m=m.id;if(a=="on"&&trnPh(m.r)!="open")return toast("La jornada no está abierta todavía");
    const n=nowS();try{await D("torneo","s1").collection("bets").doc("rdy_"+mid+"_"+U.uid).set({rdy:1,uid:U.uid,name:U.name,mid,ev:"R."+mid,r:m.r,pick:"rdy",amt:0,ts:n,exp:a=="on"?n+RDY_MS:0});toast(a=="on"?"✅ Confirmaste que puedes jugar durante 15 minutos":"Confirmación cancelada",4500)}catch(e){console.error(e);toast("No se pudo guardar tu confirmación")}},
   tlive(b){trnLive(b.dataset.m)},
   tnext(){const I=nextInfo();if(!I||!I.d&&I.k!="free")return;
@@ -4568,7 +4568,7 @@ var CCE={};
    if(me&&ot)return trnLive(mid);if(!me)return ACT.trdy({dataset:{m:mid,a:"on"}});toast("⏳ Ya confirmaste. Esperando a que "+d.opps[0].name+" confirme que puede jugar.",6000)}});
 
  /* contra un usuario real: primero se coordinan (la copia del mazo solo en las últimas horas) */
- {const _p=trnPlay;trnPlay=function(mid){try{const st=TRN.st,E=TRN.E;if(st&&E&&U&&!TRN.test){const m=E.M.find(x=>x.id==mid);if(m&&m.tag!="TRI"&&(m.r==E.rd||(!TRN.test&&m.r<=3&&E.rd>=1&&E.rd<=3))){const o=[m.a,m.b].map(k=>E.P[k]).find(p=>p.uid!=U.uid);if(o&&o.uid&&trnPh(m.r)=="open"){toast("👥 Tu rival es un usuario real: el duelo es en vivo contra él. Confirmen que pueden jugar e inicien el duelo desde el Calendario.",8000);openCal();return}}}}catch(e){console.error(e)}return _p.apply(this,arguments)}}
+ {const _p=trnPlay;trnPlay=function(mid){try{const st=TRN.st,E=TRN.E;if(st&&E&&U&&!TRN.test){const m=E.M.find(x=>x.id==mid);if(m&&m.tag!="TRI"&&(m.r==E.rd||trnPO(m,E)||(!TRN.test&&m.r<=3&&E.rd>=1&&E.rd<=3))){const o=[m.a,m.b].map(k=>E.P[k]).find(p=>p.uid!=U.uid);if(o&&o.uid&&trnPh(m.r)=="open"){toast("👥 Tu rival es un usuario real: el duelo es en vivo contra él. Confirmen que pueden jugar e inicien el duelo desde el Calendario.",8000);openCal();return}}}}catch(e){console.error(e)}return _p.apply(this,arguments)}}
 
  /* resultado del duelo en vivo del torneo */
  {const _so=startOnline;startOnline=function(mid,role,m,rp){const r=_so.apply(this,arguments);try{ON.tm=(m&&m.tm)||null}catch(e){}return r}}
@@ -5163,7 +5163,7 @@ ACT.tp2=function(){window.trnStartP2()};
 /* ===== IA ESTRATÉGICA DE LOS NPC DEL TORNEO · planificador (puro, sin tocar el DOM) ===== */
 var NPCAI=(function(){
  "use strict";
- const cfg={off:0.4,fld:1.0,hnd:0.3,unseen:0.8,safe:1.4,shd:200};
+ const cfg={off:0.4,fld:1.0,hnd:0.3,unseen:1.0,safe:2.2,shd:200,q:1,eps:150};
  const isSh=u=>u.d===0;                                   /* comodín / escudo */
  const base=u=>isSh(u)?250+0.04*u.a:200+0.22*Math.max(u.a,u.d)+0.12*Math.min(u.a,u.d);
  const worth=u=>base(u)+(u.fx?300:0);
@@ -5192,7 +5192,9 @@ var NPCAI=(function(){
  function threats(o){const t=new Map();let mx=0,sum=0,n=0;
   for(const u of o.A)if(u&&u.a>0&&u.can!==false){mx=Math.max(mx,u.a);t.set(u.a,1)}
   for(const u of [...o.A,...o.D])if(u&&u.a>0){sum+=u.a;n++}
-  if(o.handN>0){const U=Math.max(mx,Math.min(4500,Math.max(1800,n?sum/n:2600)));if(!t.has(U))t.set(U,mx>=U?0.3:cfg.unseen)}
+  if(o.handN>0){let U0=Math.min(4500,Math.max(1800,n?sum/n:2600)),p=cfg.unseen;
+   if(cfg.q>0&&o.seenA&&o.seenA.length>=4){const a=o.seenA.slice().sort((x,y)=>x-y),qq=1-Math.pow(0.5,1/Math.max(1,o.handN)),ix=Math.min(a.length-1,Math.floor(qq*a.length));U0=Math.max(1500,a[ix]);p=cfg.unseen*Math.min(1,0.45+0.11*o.handN)}
+   const U=Math.max(mx,U0);if(!t.has(U))t.set(U,mx>=U?0.3:p)}
   return[...t.entries()].map(([T,w])=>({T,w}))}
  /* pérdida esperada de mi campo ante el mejor ataque del rival */
  function safety(S){const me=S.me;let worst=0;
@@ -5241,7 +5243,7 @@ var NPCAI=(function(){
   if(mv>=3&&acts.length>12){const sc=acts.map(a=>({a,s:evalPos(apply(S,a))}));sc.sort((x,y)=>y.s-x.s);acts=sc.slice(0,12).map(x=>x.a)}
   const res=[];
   for(const a of acts){const r=search(apply(S,a),mv-1,false);res.push({a,s:r.score})}
-  for(const r of res)if(r.s>best.score+1e-9)best={score:r.s,first:r.a,ties:[]};
+  {const base0=best.score;for(const r of res)if(r.s>(best.first?best.score:base0+cfg.eps)+1e-9)best={score:r.s,first:r.a,ties:[]}}
   if(best.first&&top){best.ties=res.filter(r=>r.s>=best.score-25).map(r=>r.a)}
   return best}
  /* S: {me:{lp,A:[u|null x3],D:[...],hand:[u...],deckN,hm,deckAvgA,deckAvgD}, opps:[{lp,A,D,handN}], canAtk, n3, imm}  u={a,d,fx,can} */
@@ -5273,7 +5275,7 @@ function npcSnap(s,NPA){
  const can=c=>{try{return fxCanAtk(c)}catch(e){return true}};
  const f=c=>c?{a:c.a,d:c.d,fx:fxc(c),can:can(c),ref:c}:null;
  const dk=me.deck,da=dk.length?dk.reduce((t,c)=>t+c.a,0)/dk.length:0,dd=dk.length?dk.reduce((t,c)=>t+c.d,0)/dk.length:0;
- const opps=P.map((_,i)=>i).filter(i=>i!==s&&alive(i)).map(i=>({idx:i,lp:P[i].lp,A:P[i].A.map(f),D:P[i].D.map(f),handN:P[i].hand.length,deckN:P[i].deck.length}));
+ const opps=P.map((_,i)=>i).filter(i=>i!==s&&alive(i)).map(i=>({idx:i,lp:P[i].lp,A:P[i].A.map(f),D:P[i].D.map(f),handN:P[i].hand.length,deckN:P[i].deck.length,seenA:P[i].gy.concat(P[i].A.filter(Boolean),P[i].D.filter(Boolean)).map(c=>c.a)}));
  return{me:{lp:me.lp,A:me.A.map(f),D:me.D.map(f),hand:me.hand.map(c=>({a:c.a,d:c.d,fx:fxc(c),can:true,ref:c})),deckN:dk.length,hm:me.hm||5,deckAvgA:da,deckAvgD:dd},
   opps,canAtk:G.n>ATKN()&&!NPA,n3,imm:(a,t)=>{try{return!!fxImmune(a.ref,t.ref)}catch(e){return false}}}}
 async function npcSmartTurn(s){
@@ -5304,4 +5306,26 @@ async function npcSmartTurn(s){
  if(mv>0)sendM({t:"end"});
  await startTurn(n3?NX(s):1-s)}
 
+
+/* ===== FASE 2 A TU RITMO: las 3 jornadas (4, 5 y 6) abiertas a la vez · el admin simula los NPC por grupo/jornada y cierra la fase ===== */
+function trnPO(m,E){return !!(E&&E.p2open&&m&&m.r>=4&&m.r<=6)}
+{const _e=trnEffSt;trnEffSt=function(st){try{if(st&&!st.__t&&st.p1end&&(st.rd||0)>=4&&(st.rd||0)<=6&&!st.p2end){const r=_e.call(this,Object.assign({},st,{hrs:0,dl:0})),cl=Object.assign({},r.cl||{});delete cl[4];delete cl[5];delete cl[6];return Object.assign({},r,{rd:4,cl,hrs:0,dl:0,p2open:1})}}catch(e){console.error(e)}return _e.apply(this,arguments)}}
+{const _m=trnMine;trnMine=function(){const o=_m.apply(this,arguments);try{const E=TRN.E;if(E&&E.p2open&&o.ms&&U){const L=o.ms.filter(m=>m.r>=4&&m.r<=6).sort((a,b)=>a.r-b.r);if(L.length)o.cur=L.find(m=>!TRN.res[m.id+"_"+U.uid])||L[0]}}catch(e){console.error(e)}return o}}
+{const _r=trnRes;trnRes=function(){let h=_r.apply(this,arguments);try{const E=TRN.E;if(!U||!E||!E.p2open||TRN.test)return h;const me=Object.values(E.P).find(p=>p.uid==U.uid);if(!me)return h;
+ const ms=E.M.filter(m=>m.r>=4&&m.r<=6&&(m.a==me.k||m.b==me.k)).sort((a,b)=>a.r-b.r);if(!ms.length)return h;
+ const rows=ms.map(m=>{const o=E.P[m.a==me.k?m.b:m.a],rp=TRN.res[m.id+"_"+U.uid];
+  const est=rp?(rp.w?'<b style="color:#7dff9c">🏆 Ganado</b>':'<b style="color:#ff9a9a">Derrota</b>'):'<b style="color:#ffd86b">Pendiente</b>';
+  const btn=!rp?`<button class="go" data-act="tplay" data-id="${esc(m.id)}" style="margin-left:auto">Jugar</button>`:"";
+  return`<div class="tm"><b style="min-width:92px">Jornada ${m.r-3}</b><span>${TN.N[o.ni][2]} ${esc(o.name)} · ${o.uid?"👤 usuario":"🤖 NPC"}</span><span style="text-align:left;min-width:120px">${est}</span>${btn}</div>`}).join("");
+ const pn=`<section class="pn" style="border-color:#7dff9c88"><h3 style="margin:0 0 4px">🗓 Fase 2 · tus 3 jornadas</h3><p class="mut" style="margin:0 0 6px">Juega cada jornada a tu ritmo, en el orden y a la hora que quieras. Solo tienes un intento por duelo. La fase cierra cuando el administrador la cierre; lo que no juegues cuenta como derrota. Los resultados de los NPC se revelan cuando el administrador simula la jornada o cierra la fase.</p>${rows}</section>`;
+ const mk='🏆 Torneo</b></div>',i=h.indexOf(mk);return i>-1?h.slice(0,i+mk.length)+pn+h.slice(i+mk.length):pn+h}catch(e){console.error(e)}return h}}
+{const _a=trnAdm;trnAdm=function(){let h=_a.apply(this,arguments);try{if(!h||!U||!U.admin||TRN.test||!TRN.E||!TRN.st||!TRN.E.p2open)return h;const E=TRN.E,sim=TRN.st.sim||{};
+ h=h.replace(/Cerrar ronda 4 y avanzar/,"Cerrar FASE 2 (jornadas 1 a 3) y avanzar");
+ const rows=(E.ph2||[]).map((g,gi)=>{const nm=g.nats.map(n=>TN.N[n][2]).join(" ");
+  const bt=[4,5,6].map(r=>{const on=!!sim[gi+"_"+r];return`<button class="mini ${on?"go":""}" data-act="tsimg" data-g="${gi}" data-r="${r}">${on?"✅ J"+(r-3)+" simulada · ocultar":"▶ Simular J"+(r-3)}</button>`}).join(" ");
+  return`<div class="tm"><b style="min-width:80px">Grupo ${gi+1}</b><span style="min-width:150px">${nm}</span><span style="text-align:left;flex:3">${bt}</span></div>`}).join("");
+ const real=Object.values(E.P).filter(p=>p.uid),pr=real.map(p=>{const ms=E.M.filter(m=>m.r>=4&&m.r<=6&&(m.a==p.k||m.b==p.k));const n=ms.filter(m=>TRN.res[m.id+"_"+p.uid]).length;return{p,n,t:ms.length}}).filter(x=>x.t);
+ const info=pr.length?`<h4 style="margin:10px 0 4px;color:#ffd86b">👥 Usuarios reales · quién ya jugó</h4>`+pr.sort((a,b)=>a.n-b.n).map(x=>`<div class="tm"><span style="min-width:190px"><b>${esc(x.p.name)}</b></span><b style="color:${x.n==x.t?"#7dff9c":"#ffd86b"}">${x.n}/${x.t}</b></div>`).join(""):"";
+ return h+`<section class="pn" style="border-color:#6a5acd88"><h3 style="margin-top:0">🧮 Simular jornadas de la Fase 2 (solo NPC)</h3><p class="mut" style="margin-top:0">Revela cuando quieras los resultados NPC contra NPC de ese grupo y jornada. No toca los duelos de usuarios reales; puedes ocultarlo otra vez mientras la fase siga abierta. Al cerrar la fase se revelan todos.</p>${rows}${info}</section>`}catch(e){console.error(e)}return h}}
+{const _t=ACT.tadm;ACT.tadm=async function(b){try{const a=b&&b.dataset&&b.dataset.a;if(a=="next"&&U&&U.admin&&db&&!TRN.test&&TRN.E&&TRN.E.p2open){if(!confirm("¿Cerrar la FASE 2 (las 3 jornadas) y pasar a la eliminación?\n\nQuien no haya jugado algún duelo contará como derrota en ese duelo. Se revelan todos los resultados NPC."))return;const n=Date.now();try{await D("torneo","s1").update({rd:7,"cl.4":n,"cl.5":n,"cl.6":n,p2end:n});toast("Fase 2 cerrada · empieza la eliminación",6000)}catch(e){console.error(e);toast("No se pudo cerrar la Fase 2")}return}}catch(e){console.error(e)}return _t.apply(this,arguments)}}
 </script></body></html>
