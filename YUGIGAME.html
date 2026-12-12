@@ -1039,6 +1039,7 @@ if(pool.length<10)pool=C.slice();let P2=pool.slice();
 if(d.style=="atk")P2=pool.slice().sort((a,b)=>b[2]-a[2]).slice(0,Math.max(30,Math.round(pool.length*.6)));else if(d.style=="def")P2=pool.slice().sort((a,b)=>b[3]-a[3]).slice(0,Math.max(30,Math.round(pool.length*.6)));
 sh(P2);const out=[],used=new Set(),xn=Math.max(0,Math.min(10,+d.xn||0));
 if(xn)sh(C.filter(c=>["cs","cp","cpe"].includes(lv(c[0])))).slice(0,xn).forEach(c=>{out.push(c);used.add(c[0])});
+const fxn=Math.max(0,Math.min(14,+d.fx||0));if(fxn){const fp=C.filter(c=>!used.has(c[0])&&((typeof CCE!="undefined"&&CCE[c[0]])||(typeof ULT!="undefined"&&ULT[c[0]])));sh(fp).slice(0,fxn).forEach(c=>{out.push(c);used.add(c[0])})}
 for(const c of P2){if(out.length>=30)break;if(!used.has(c[0])){out.push(c);used.add(c[0])}}
 for(let i=0;out.length<30&&P2.length;i++)out.push(P2[i%P2.length]);
 return sh(out.slice(0,30)).map(([id,nm,a,df])=>({id,n:nm,a,d:df}))}
@@ -1081,7 +1082,7 @@ function rSAdm(){const m=SA.meta,d=SA.drafts[SA.sid];if(!m||!d)return"";const id
 let ed='<div class="pn"><p class="mut">No hay rivales. Pulsa «＋ Nuevo» para crear el primero.</p></div>';
 if(n){const r=n.rw||{},dk=n.deck||{},pl=poolIds(n);
 ed=`<div class="pn"><h2>Rival</h2><div class="g2">${fIn("Nombre","name",n.name,'maxlength="40"')}${fIn("Emoji / avatar","av",n.av,'maxlength="8" list="emj"')}${fIn("Etiqueta del camino (ej. Bosque)","path",n.path||"",'maxlength="24"')}<div><label>Color del camino</label><input type="color" data-sf="col" value="${/^#[0-9a-f]{6}$/i.test(n.col||"")?n.col:"#9fb4ff"}"></div>${fSel("Dificultad (1-10)","diff",oN(R10,n.diff),"",1)}${fIn("Nivel mínimo del jugador (0 = ninguno)","minLv",n.minLv||0,'type="number" min="0" max="99"')}${fSel("Se desbloquea al vencer a…","need",oN([["any","Cualquiera de los rivales previos"],["all","Todos los rivales previos"]],n.need||"any"))}</div><label>Frase de presentación</label><textarea data-sf="intro" maxlength="200">${esc(n.intro||"")}</textarea><datalist id="emj">${"🧑‍🎓 🧙 🥷 🧝 🐺 ⚔️ 🛡️ 🔥 ❄️ 🏜️ 🌲 ⛰️ 👑 🐉 💀 🦅 🔮 🏆 ⭐ 🌑 🧠 🌿 🏹 🗿 🎣 🦑 🌙 🌠".split(" ").map(x=>`<option value="${x}">`).join("")}</datalist></div>
-<div class="pn"><h2>Mazo y habilidad del rival</h2><div class="g2">${fSel("Nivel más bajo de cartas","deck.lo",oN(R10,dk.lo||1),"",1)}${fSel("Nivel más alto de cartas","deck.hi",oN(R10,dk.hi||1),"",1)}${fSel("Estilo del mazo","deck.style",oN(Object.entries(STYL),dk.style||"bal"))}${fIn("Errores de la CPU (% de veces que no ataca)","deck.err",dk.err||0,'type="number" min="0" max="90"')}${fIn("Cartas de poder en el mazo (0-10)","deck.xn",dk.xn||0,'type="number" min="0" max="10"')}</div></div>
+<div class="pn"><h2>Mazo y habilidad del rival</h2><div class="g2">${fSel("Nivel más bajo de cartas","deck.lo",oN(R10,dk.lo||1),"",1)}${fSel("Nivel más alto de cartas","deck.hi",oN(R10,dk.hi||1),"",1)}${fSel("Estilo del mazo","deck.style",oN(Object.entries(STYL),dk.style||"bal"))}${fIn("Errores de la CPU (% de veces que no ataca)","deck.err",dk.err||0,'type="number" min="0" max="90"')}${fIn("Cartas de poder en el mazo (0-10)","deck.xn",dk.xn||0,'type="number" min="0" max="10"')}${fIn("Cartas con efecto en el mazo (0-14)","deck.fx",dk.fx||0,'type="number" min="0" max="14"')}</div></div>
 <div class="pn"><h2>Caminos siguientes</h2><p class="mut">Los rivales marcados se desbloquean al vencer a este. Marca varios para crear una ramificación, o enlaza varios rivales al mismo para unir caminos.</p><div class="chips">${ids.filter(i=>i!=SA.sel).map(i=>`<label class="chk"><input type="checkbox" data-nx="${i}" ${(n.next||[]).includes(i)?"checked":""}> ${esc(d.nodes[i].av||"")} ${esc(d.nodes[i].name)}</label>`).join("")||'<p class="mut">Crea más rivales para enlazarlos.</p>'}</div></div>
 <div class="pn"><h2>Premios por ganar</h2><div class="g2">${fIn("Monedas","rw.gold",r.gold||0,'type="number" min="0"')}${fIn("Experiencia (XP)","rw.xp",r.xp||0,'type="number" min="0"')}${fSel("Premio de carta (solo 1ª victoria)","rw.cm",oN([["none","Ninguna"],["rand","Aleatoria por categorías / niveles"],["list","Aleatoria de una lista de cartas"],["spec","Una carta específica"]],r.cm||"none"),1)}</div>
 ${r.cm=="rand"?`<label>Categorías de donde sale la carta</label><div class="chips">${aCats().map(c=>`<label class="chk"><input type="checkbox" data-cat="${c.k}" ${(r.cats||[]).includes(c.k)?"checked":""}> ${esc(c.n)}</label>`).join("")}</div><p class="mut" id="poolinfo">Cartas posibles: ${pl.length}</p>`:""}
@@ -1091,12 +1092,12 @@ ${r.cm=="list"?`<label>Agregar carta a la lista</label><input id="csq" data-sq="
 <div class="row"><button class="mini ghost" data-act="sadup">Duplicar rival</button><button class="mini ghost" data-act="sadel">Eliminar rival</button></div>`}
 return`<div class="ap" style="width:min(1240px,100%)"><div class="hd"><button class="mini" data-act="goback">← Volver</button><b class="nm">Modo historia · Administrador</b><div class="row"><button class="mini" data-act="sasave">GUARDAR CAMBIOS</button><button class="mini ghost" data-act="sadis">Descartar</button></div></div><p id="sadirty" class="mut">${SA.dirty?"⚠ Hay cambios sin guardar":"Todo guardado"}</p>
 <div class="pn"><h2>Temporada</h2><div class="g2"><div><label>Temporada en edición</label><select data-sea="1">${seas.map(([k,v])=>`<option value="${k}" ${k==SA.sid?"selected":""}>Temporada ${v.num} · ${esc(v.name)}${k==m.cur?" (activa)":""}</option>`).join("")}</select></div>${fIn("Número","num",d.num,'type="number" min="1" max="999"',"season")}${fIn("Nombre de la temporada","name",d.name,'maxlength="60"',"season")}${fIn("Termina el (opcional)","end",d.end||"",'type="date"',"season")}</div><label>Descripción</label><textarea data-g="season" data-sf="desc" maxlength="240">${esc(d.desc||"")}</textarea>
-<div class="row" style="margin-top:12px"><button class="mini" data-act="snew">＋ Nueva temporada (copia esta)</button>${SA.sid==m.cur?'<span class="sy-chip">✓ Temporada activa para los jugadores</span>':'<button class="mini" data-act="sact">Hacer activa</button>'}<button class="mini ghost" data-act="ssdel">Eliminar temporada</button></div></div>
+<div class="row" style="margin-top:12px"><button class="mini" data-act="snew">＋ Nueva temporada (copia esta)</button>${(m.seasons&&m.seasons.s2)?"":'<button class="mini" data-act="sopen2" style="border-color:#ffd86b;color:#ffd86b">🚀 Abrir Temporada 2 (nuevo modo historia)</button>'}${SA.sid==m.cur?'<span class="sy-chip">✓ Temporada activa para los jugadores</span>':'<button class="mini" data-act="sact">Hacer activa</button>'}<button class="mini ghost" data-act="ssdel">Eliminar temporada</button></div></div>
 <details class="pn"><summary>Tienda y reglas generales</summary><div class="g2">${fIn("Monedas y XP al repetir un rival (%)","repeat",m.cfg.repeat??25,'type="number" min="0" max="500"',"cfg")}${Object.keys(PKI).map(t=>fIn("Precio: "+PKI[t][0]+" (0 = no se vende)","prices."+t,(m.cfg.prices||{})[t]||0,'type="number" min="0"',"cfg")).join("")}</div></details>
 <div class="adm"><div><div class="side pn"><h2>Rivales (${ids.length})</h2>${ids.map(i=>`<button class="ct ${i==SA.sel?"on":""}" data-act="sasel" data-id="${i}"><span>${esc(d.nodes[i].av||"")} ${esc(d.nodes[i].name)}</span><i>★${d.nodes[i].diff||1}</i></button>`).join("")}<div class="row" style="margin-top:10px"><button class="mini" data-act="sanew">＋ Nuevo</button><button class="mini ghost" data-act="sarst">Restablecer</button></div></div></div><div class="main">${ed}</div></div></div>`}
 function cleanNodes(src){const nodes=clone(src),ids=Object.keys(nodes),ni=(v,a,b)=>Math.max(a,Math.min(b,Math.floor(+v||0)));
 ids.forEach(k=>{const n=nodes[k];n.name=String(n.name||"Rival").trim().slice(0,40)||"Rival";n.av=String(n.av||"🧑").trim().slice(0,8);n.path=String(n.path||"").trim().slice(0,24);n.col=/^#[0-9a-f]{6}$/i.test(n.col||"")?n.col:"#9fb4ff";n.diff=ni(n.diff,1,10);n.minLv=ni(n.minLv,0,99);n.need=n.need=="all"?"all":"any";n.intro=String(n.intro||"").slice(0,200);n.ord=+n.ord||0;
-n.next=[...new Set((n.next||[]).filter(x=>nodes[x]&&x!=k))];const dk=n.deck=n.deck||{};dk.lo=ni(dk.lo,1,10);dk.hi=Math.max(dk.lo,ni(dk.hi,1,10));dk.style=STYL[dk.style]?dk.style:"bal";dk.err=ni(dk.err,0,90);dk.xn=ni(dk.xn,0,10);
+n.next=[...new Set((n.next||[]).filter(x=>nodes[x]&&x!=k))];const dk=n.deck=n.deck||{};dk.lo=ni(dk.lo,1,10);dk.hi=Math.max(dk.lo,ni(dk.hi,1,10));dk.style=STYL[dk.style]?dk.style:"bal";dk.err=ni(dk.err,0,90);dk.xn=ni(dk.xn,0,10);dk.fx=ni(dk.fx,0,14);
 const r=n.rw=n.rw||{};r.gold=ni(r.gold,0,1e7);r.xp=ni(r.xp,0,1e7);r.cm=["none","rand","list","spec"].includes(r.cm)?r.cm:"none";r.cats=(r.cats||[]).filter(Boolean);r.cid=CB[r.cid]?+r.cid:C[0][0];r.cl=[...new Set((r.cl||[]).map(Number).filter(i=>CB[i]))];const pk=r.packs=r.packs||{};Object.keys(PKI).forEach(t=>pk[t]=ni(pk[t],0,20))});return nodes}
 function cleanSeason(d){const ni=(v,a,b)=>Math.max(a,Math.min(b,Math.floor(+v||0)));return{num:ni(d.num,1,999),name:String(d.name||"").trim().slice(0,60)||"Temporada "+ni(d.num,1,999),desc:String(d.desc||"").slice(0,240),end:/^\d{4}-\d{2}-\d{2}$/.test(d.end||"")?d.end:"",nodes:cleanNodes(d.nodes)}}
 function cleanMeta(m){const o=clone(m),ni=(v,a,b)=>Math.max(a,Math.min(b,Math.floor(+v||0)));o.cfg=o.cfg||{};o.cfg.repeat=ni(o.cfg.repeat,0,500);o.cfg.prices=o.cfg.prices||{};Object.keys(PKI).forEach(t=>o.cfg.prices[t]=ni(o.cfg.prices[t],0,1e7));return o}
@@ -1129,7 +1130,7 @@ async sasave(){try{const meta=cleanMeta(SA.meta);
 for(const sid of Object.keys(SA.mod)){if(!meta.seasons[sid])continue;const d=cleanSeason(SA.drafts[sid]);d.sid=sid;SA.drafts[sid]=d;meta.seasons[sid]={num:d.num,name:d.name};await D("config","season_"+sid).set({num:d.num,name:d.name,desc:d.desc,end:d.end,nodes:d.nodes,upd:Date.now()})}
 for(const sid of SA.del)await D("config","season_"+sid).delete();
 await D("config","story").set({cur:meta.cur,seasons:meta.seasons,cfg:meta.cfg,upd:Date.now()});SA.meta=meta;SA.mod={};SA.del=[];SA.dirty=0;toast("Temporadas guardadas para todos los jugadores");render()}catch(e){toast("No se pudo guardar. Revisa que las reglas de Firestore permitan la colección duelo_config",6000)}},
-sarst(){if(!confirm("¿Restablecer los rivales de esta temporada a la plantilla de la Temporada 1? Se aplicará al pulsar GUARDAR CAMBIOS."))return;SA.drafts[SA.sid].nodes=defSeason().nodes;SA.sel=sFirst();sdirty();render()},
+sarst(){if(!confirm("¿Restablecer los rivales de esta temporada a la plantilla de la Temporada "+(SA.sid=="s2"?2:1)+"? Se aplicará al pulsar GUARDAR CAMBIOS."))return;SA.drafts[SA.sid].nodes=(SA.sid=="s2"?defSeason2():defSeason()).nodes;SA.sel=sFirst();sdirty();render()},
 sadis(){SA.meta=clone(META);SA.drafts={[META.cur]:clone(STY)};SA.mod={};SA.del=[];SA.sid=META.cur;SA.dirty=0;SA.sel=sFirst();render()}});
 /* ---- interfaz estilo FUT: barra superior, inicio, acceso, perfil ---- */
 const HM_TAB={cpk:"cpk",rank:"online",lobby:"home",story:"story",online:"online",col:"col",up:"col",pk:"pk",shop:"shop",prac:"prac",trio:"trio",auc:"auc",trd:"trd",prof:"prof",adm:"adm",req:"req",sadm:"sadm",intro:"intro",roul:"roul",radm:"radm"};
@@ -2647,7 +2648,7 @@ function catListen(){
    setTimeout(fin,8000)});
   catSync()})()}
 
-/* ===== MODO TORNEO · Temporada 1 (motor + datos) ===== */
+/* ===== MODO TORNEO · Temporada 2 (motor + datos) ===== */
 const TN={
  N:[["jp","Japón","🇯🇵",9],["br","Brasil","🇧🇷",8],["de","Alemania","🇩🇪",8],["fr","Francia","🇫🇷",7],["ar","Argentina","🇦🇷",7],["es","España","🇪🇸",7],["en","Inglaterra","🇬🇧",6],["it","Italia","🇮🇹",6],["nl","Países Bajos","🇳🇱",6],["pt","Portugal","🇵🇹",6],["us","Estados Unidos","🇺🇸",6],["kr","Corea del Sur","🇰🇷",5],["hr","Croacia","🇭🇷",5],["be","Bélgica","🇧🇪",5],["uy","Uruguay","🇺🇾",5],["mx","México","🇲🇽",6],["co","Colombia","🇨🇴",4],["ma","Marruecos","🇲🇦",4],["sn","Senegal","🇸🇳",4],["ca","Canadá","🇨🇦",4]],
  G:[["jp","es","us","co"],["br","en","kr","ma"],["de","nl","hr","sn"],["ar","it","be","ca"],["fr","pt","uy","mx"]],
@@ -2681,7 +2682,7 @@ const TN={
 const TNR=["","Fase 1 · Jornada 1","Fase 1 · Jornada 2","Fase 1 · Jornada 3","Fase 2 · Jornada 1","Fase 2 · Jornada 2","Fase 2 · Jornada 3","Eliminación · 36 jugadores","Eliminación · 18 jugadores","Partidas de 3 · 9 jugadores","Liga de 6 · Jornada 1","Liga de 6 · Jornada 2","Liga de 6 · Jornada 3","Liga de 6 · Jornada 4","Liga de 6 · Jornada 5","Semifinales","Final y tercer lugar"];
 const tnDif=L=>L<=3?"Muy débil":L<=5?"Débil":L<=7?"Fuerte":L==8?"Muy fuerte":L==9?"Élite":"Legendario";
 const TNMAX=16,WKU=["c0","ce","cs","cp","cpe"];
-/* reglas de la Temporada 1: 30 cartas, máximo 3 comodines (ultra especiales incluidos) y las demás de cualquier nivel */
+/* reglas de la Temporada 2: 30 cartas, máximo 3 comodines (ultra especiales incluidos) y las demás de cualquier nivel */
 function trnCheck(deck){const msgs=[],low=[],bad=[];let n=0,w=0;
  for(const [id,q] of Object.entries(deck||{})){if(!CB[id]||!(q>0))continue;n+=q;const k=lv(+id);
   if(WKU.includes(k)||k=="cce")w+=q;else if(k=="cu"){}else if(/^n\d+$/.test(k)){}else bad.push(id)}
@@ -2776,7 +2777,7 @@ function tnTri(m,i){const E=TRN.E,mine=U&&m.mem.some(k=>E.P[k].uid==U.uid),L=m.r
 const tnAny=m=>m.tag=="TRI"?tnTri(m):tnRow(m);
 function tnTbl(g,qn){const E=TRN.E;return`<table class="tt"><tr><th>#</th><th>Equipo</th><th>Pts</th><th>V</th></tr>${g.t.map((x,i)=>`<tr class="${x.ni==E.MX?"mx":""} ${qn&&qn(i,x)?"q":""}"><td>${i+1}</td><td>${TN.N[x.ni][2]} ${TN.N[x.ni][1]}</td><td>${x.pts}</td><td>${x.w}</td></tr>`).join("")}</table>`}
 function trnRes(){const st=TRN.st,E=TRN.E,mi=trnMine(),rd=st.rd||0,real=st.real||{},nre=Object.keys(real).length;
- let h=`<section class="pn"><h2 style="margin-top:0">🌍 Torneo Mundial · Temporada 1</h2><p class="mut" style="margin-top:0">120 duelistas, 20 naciones. ${tnRealTxt()}</p><p class="tbig" style="font-size:21px;margin:6px 0"><b>${rd==0?"Inscripciones abiertas":rd>TNMAX?"Torneo terminado":"Ronda "+rd+" de "+TNMAX+" · "+TNR[rd]}</b></p>
+ let h=`<section class="pn"><h2 style="margin-top:0">🌍 Torneo Mundial · Temporada 2</h2><p class="mut" style="margin-top:0">120 duelistas, 20 naciones. ${tnRealTxt()}</p><p class="tbig" style="font-size:21px;margin:6px 0"><b>${rd==0?"Inscripciones abiertas":rd>TNMAX?"Torneo terminado":"Ronda "+rd+" de "+TNMAX+" · "+TNR[rd]}</b></p>
  <ul class="trule"><li>Mazo de <b>30 cartas</b>.</li><li>Máximo <b>3 comodines</b> (cartas de defensa 0). Los <b>Comodines con efecto</b> también cuentan como comodín: pueden ir en lugar de uno normal. Las <b>ultra especiales no cuentan</b> como comodín y se pueden usar.</li><li>Las demás cartas pueden ser de <b>cualquier nivel</b>.</li><li>Cada victoria vale 3 puntos. En los grupos cada jugador enfrenta a un rival de cada otra nación: máximo 9 puntos por jugador y 54 por equipo.</li></ul></section>`;
  if(E&&E.champ){const pod=[["🥇 Campeón",E.champ],["🥈 Segundo",E.second],["🥉 Tercero",E.third],["4.º",E.fourth]];h+=`<section class="pn"><h3 style="margin-top:0">🏆 Podio final</h3>${pod.map(([t,k])=>`<div class="tm ${E.P[k].uid==(U&&U.uid)?"me":""}"><span><b style="min-width:0">${t}</b></span><span style="text-align:right">${tnP(k)}</span></div>`).join("")}</section>`}
   h+=tnTeam("mx",real)+(st.xn?tnTeam(st.xn,real):"")+`<section class="pn">`;
@@ -2833,7 +2834,7 @@ function trnNa(){const E=TRN.E;return`<section class="pn"><h3 style="margin-top:
 function rTrn(){
  const A='<div class="ap" style="width:min(1560px,100%)"><div class="hd"><button class="mini" data-act="goback">← Volver</button><b class="nm">🏆 Torneo</b></div>';
  if(!trnVis())return A+'<section class="pn"><h2 style="margin-top:0">🔒 Torneo bloqueado</h2><p class="mut">El administrador abrirá esta sección muy pronto. ¡Prepara un mazo de 30 cartas con máximo 3 comodines y las demás cartas de cualquier nivel!</p></section></div>';
- if(!TRN.st){return A+`<section class="pn"><h2 style="margin-top:0">🏆 Torneo Mundial · Temporada 1</h2><p class="mut">${!TRN.ld?"Cargando…":U.admin?"El torneo todavía no está creado.":"El torneo aún no está listo. Vuelve pronto."}</p>${U.admin&&TRN.ld?`<button class="go" data-act="tadm" data-a="create">Crear torneo (quedas como capitán de México)</button>`:""}${U.admin?trnAdmOnly():""}</section></div>`}
+ if(!TRN.st){return A+`<section class="pn"><h2 style="margin-top:0">🏆 Torneo Mundial · Temporada 2</h2><p class="mut">${!TRN.ld?"Cargando…":U.admin?"El torneo todavía no está creado.":"El torneo aún no está listo. Vuelve pronto."}</p>${U.admin&&TRN.ld?`<button class="go" data-act="tadm" data-a="create">Crear torneo (quedas como capitán de México)</button>`:""}${U.admin?trnAdmOnly():""}</section></div>`}
  if(!TRN.E)return A+'<section class="pn"><p class="mut">Cargando torneo…</p></section></div>';
  const T=[["res","Resumen"],["pr","🎁 Premios"],["eq","Mi equipo"],["gr","Grupos"],["pa","Partidos"],["el","Eliminatorias"],["na","Naciones"]];if(U.admin){T.push(["si","🧪 Simulación"]);T.push(["tt","🧪 Modo de prueba"])}
  const body={res:trnRes,pr:trnPr,eq:trnEq,gr:trnGr,pa:trnPa,el:trnEl,na:trnNa,si:trnSi,tt:trnTT}[TRN.tab]||trnRes;
@@ -3623,7 +3624,7 @@ trnGr=trnLk(trnGr);trnPa=trnLk(trnPa);trnEq=trnLk(trnEq);trnHi=trnLk(trnHi);trnE
 rTrn=function(){
  const A='<div class="ap" style="width:min(1560px,100%)"><div class="hd"><button class="mini" data-act="goback">← Volver</button><b class="nm">🏆 Torneo</b></div>';
  if(!trnVis())return A+'<section class="pn"><h2 style="margin-top:0">🔒 Torneo bloqueado</h2><p class="mut">El administrador abrirá esta sección muy pronto. ¡Prepara un mazo de 30 cartas con máximo 3 comodines y las demás cartas de cualquier nivel!</p></section></div>';
- if(!TRN.st){return A+`<section class="pn"><h2 style="margin-top:0">🏆 Torneo Mundial · Temporada 1</h2><p class="mut">${!TRN.ld?"Cargando…":U.admin?"El torneo todavía no está creado.":"El torneo aún no está listo. Vuelve pronto."}</p>${U.admin&&TRN.ld?`<button class="go" data-act="tadm" data-a="create">Crear torneo (quedas como capitán de México)</button>`:""}${U.admin?trnAdmOnly():""}</section></div>`}
+ if(!TRN.st){return A+`<section class="pn"><h2 style="margin-top:0">🏆 Torneo Mundial · Temporada 2</h2><p class="mut">${!TRN.ld?"Cargando…":U.admin?"El torneo todavía no está creado.":"El torneo aún no está listo. Vuelve pronto."}</p>${U.admin&&TRN.ld?`<button class="go" data-act="tadm" data-a="create">Crear torneo (quedas como capitán de México)</button>`:""}${U.admin?trnAdmOnly():""}</section></div>`}
  if(!TRN.E)return A+'<section class="pn"><p class="mut">Cargando torneo…</p></section></div>';
  const T=[["res","Resumen"],...((TRN.st&&TRN.st.rd||0)>=8?[["live","📡 En vivo"]]:[]),["eq","Equipo México"],["hi","Historial"],["bt","Pronósticos"],["qz","🎯 Quiniela"],["vv","Ver partidas"],["pr","Premios"],["gr","Grupos"],["pa","Partidos"],["el","Eliminatorias"],["na","Naciones"]];if(U.admin){T.push(["sm","Simulación total"]);T.push(["si","Simulación de 3"]);T.push(["tt","Modo de prueba"])}
  if(TRN.tab=="vv")tvvOn();else tvvOff();
@@ -4279,7 +4280,7 @@ setInterval(()=>{try{const now=Date.now(),rv=tqRevealed(),k=(now>=tqRegEnd()?1:0
   else if(my&&my.pending)s=rd>0?`<div class="twt" style="margin:10px 0 0">Las inscripciones cerraron y no se te asignó una nación.</div>`:`<div class="twt" style="margin:10px 0 0"><b style="font-size:20px;color:#ffd86b">⏳ Inscrito · esperando nación</b><div class="mut">El administrador te asignará nación y lugar antes de iniciar.</div></div>`;
   else s=rd==0?`<div class="twt" style="margin:10px 0 0"><b style="font-size:20px;color:#ffd86b">📝 Aún no estás inscrito</b><div class="mut">Entra a «Inscripción» para validar tu mazo y apuntarte.</div></div>`:`<div class="mut" style="margin-top:10px">Las inscripciones ya cerraron: puedes seguir el torneo desde aquí.</div>`;
   let ad="";if(U.admin){const real=st.real||{},as=Object.keys(real).filter(k=>k[0]!="w"&&real[k]).length;ad=`<div class="tcg"><div><b>${pendList().length}</b><small>inscritos pendientes</small></div><div><b>${as}</b><small>jugadores asignados</small></div><div><b>${TRN.open?"Sí":"No"}</b><small>liberado a los usuarios</small></div></div>`}
-  return`<section class="pn"><h2 style="margin-top:0">🌍 Torneo Mundial · Temporada 1</h2><p class="mut" style="margin:0">20 naciones · 120 duelistas · ${typeof tnRealTxt=="function"?tnRealTxt():""}</p><p style="font-size:21px;margin:8px 0 0"><b>${phase}</b></p>${s}${tqClockBox()}${ad}${tqAdminReady()}</section>`+(typeof trnPlayBig=="function"?trnPlayBig():"")}
+  return`<section class="pn"><h2 style="margin-top:0">🌍 Torneo Mundial · Temporada 2</h2><p class="mut" style="margin:0">20 naciones · 120 duelistas · ${typeof tnRealTxt=="function"?tnRealTxt():""}</p><p style="font-size:21px;margin:8px 0 0"><b>${phase}</b></p>${s}${tqClockBox()}${ad}${tqAdminReady()}</section>`+(typeof trnPlayBig=="function"?trnPlayBig():"")}
 
  function trnHub(){const st=TRN.st,rd=st.rd||0,my=tnMyNat(),mi=trnMine(),reg=!!my;
   const pd=rd>=1&&rd<=TNMAX&&mi.cur&&!TRN.res[mi.cur.id+"_"+U.uid];
@@ -4315,7 +4316,7 @@ setInterval(()=>{try{const now=Date.now(),rv=tqRevealed(),k=(now>=tqRegEnd()?1:0
  /* ---- inscripción ---- */
  function trnRegBody(solo){const st=TRN.st||{},real=st.real||{},rd=st.rd||0,my=tnMyNat(),ck=trnCheck(U.col&&U.col.deck);
   const total=Object.keys(real).filter(k=>real[k]).length,rowc=(ok,t)=>`<div class="tck"><i style="color:${ok?"#7dff9c":"#ff9a9a"}">${ok?"✔":"✖"}</i><span>${t}</span></div>`;
-  let h=`<section class="pn"><h2 style="margin-top:0">📝 Inscripción · Torneo Mundial · Temporada 1</h2><p class="mut" style="margin-top:0">${total} jugador${total==1?"":"es"} inscrito${total==1?"":"s"} hasta ahora. Para jugar necesitas un mazo que cumpla las reglas del torneo:</p><ul class="trule"><li>Mazo de <b>30 cartas</b>.</li><li>Máximo <b>3 comodines</b> (cartas de defensa 0). Los <b>Comodines con efecto</b> también cuentan como comodín: pueden ir en lugar de uno normal. Las <b>ultra especiales no cuentan</b> como comodín y se pueden usar.</li><li>Las demás cartas pueden ser de <b>cualquier nivel</b>.</li></ul>${tqClockBox()}`;
+  let h=`<section class="pn"><h2 style="margin-top:0">📝 Inscripción · Torneo Mundial · Temporada 2</h2><p class="mut" style="margin-top:0">${total} jugador${total==1?"":"es"} inscrito${total==1?"":"s"} hasta ahora. Para jugar necesitas un mazo que cumpla las reglas del torneo:</p><ul class="trule"><li>Mazo de <b>30 cartas</b>.</li><li>Máximo <b>3 comodines</b> (cartas de defensa 0). Los <b>Comodines con efecto</b> también cuentan como comodín: pueden ir en lugar de uno normal. Las <b>ultra especiales no cuentan</b> como comodín y se pueden usar.</li><li>Las demás cartas pueden ser de <b>cualquier nivel</b>.</li></ul>${tqClockBox()}`;
   if(my){const n=my.nk?NA(my.nk):null,d=my.x&&my.x.ts?new Date(my.x.ts).toLocaleString():"";
    h+=`<div class="tok"><div style="font-size:28px;font-weight:800;color:#7dff9c">✅ ¡Ya estás inscrito!</div><p style="margin:6px 0 0;font-size:19px">Tu mazo fue validado. <b>Espera el inicio del torneo.</b></p>${d?`<p class="mut" style="margin:4px 0 0">Inscripción: ${esc(d)}</p>`:""}</div>`;
    if(!tqRevealed()&&rd==0)h+=tqHidBox();
@@ -5387,6 +5388,103 @@ Object.assign(ACT,{
   let sent=0;
   try{if(M.list.length){await sendNotifs(M.list.map(x=>({uid:x.p.uid,t:"🔒 Se cerró la Fase 2",x:"No jugaste: "+x.falta.map(m=>{const o=m.a==x.p.k?m.b:m.a;return"Ronda "+m.r+" vs "+M.full.P[o].name}).join(" · ")+". Contó como derrota. Entra a Torneo para ver la clasificación y la Eliminación."})));sent=M.list.length}}catch(e){console.error(e)}
   toast("🔒 Fase 2 cerrada · empieza la Eliminación"+(sent?" · avisé a "+sent+" usuario"+(sent>1?"s":""):""),7000)}
+});
+})();
+</script>
+<script>
+/* ===== v31 · premio de la racha de 7 días en línea: lo programa el admin (config/secret_roulette) ===== */
+(function(){
+const norm=p=>p.k=="pack"?{k:"pack",t:PKI[p.t]?p.t:"p1",n:Math.max(1,Math.min(20,Math.floor(+p.n||1))),w:Math.max(.1,+p.w||1)}:{k:p.k=="xp"?"xp":"gold",v:Math.max(1,Math.floor(+p.v||1)),w:Math.max(.1,+p.w||1)};
+let ed=null;
+const g=(id,i)=>document.getElementById("onsed_"+id+"_"+i);
+function readIn(){if(!ed)return;ed=ed.map((p,i)=>{const k=g("k",i)?g("k",i).value:p.k,o={k,w:+(g("w",i)?g("w",i).value:p.w)||1};if(k=="pack"){o.t=g("t",i)?g("t",i).value:(p.t||"p1");o.n=+(g("n",i)?g("n",i).value:p.n)||1}else o.v=+(g("v",i)?g("v",i).value:p.v)||0;return o})}
+const inp="background:#0b0f2c;color:#fff;border:1px solid #ffffff33;border-radius:8px;padding:6px;font:600 16px Rajdhani,sans-serif";
+function draw(){const sum=ed.reduce((a,p)=>a+(+p.w||0),0)||1;
+ const rows=ed.map((p,i)=>{const pk=p.k=="pack";
+  const val=pk?`<select id="onsed_t_${i}" style="${inp}">${Object.keys(PKI).map(t=>`<option value="${t}"${t==p.t?" selected":""}>${PKI[t][0]}</option>`).join("")}</select> × <input id="onsed_n_${i}" type="number" min="1" max="20" value="${p.n||1}" style="${inp};width:64px">`:`<input id="onsed_v_${i}" type="number" min="1" value="${p.v||""}" placeholder="cantidad" style="${inp};width:110px">`;
+  return`<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid #ffffff1a"><select id="onsed_k_${i}" onchange="onsEd.chg()" style="${inp}"><option value="gold"${p.k=="gold"?" selected":""}>💰 Monedas</option><option value="xp"${p.k=="xp"?" selected":""}>⭐ XP</option><option value="pack"${pk?" selected":""}>🎴 Sobres</option></select>${val}<span style="margin-left:auto">peso <input id="onsed_w_${i}" type="number" min="0.1" step="0.1" value="${p.w||1}" onchange="onsEd.chg()" style="${inp};width:70px"> <small style="color:#9fb">${ed.length>1?Math.round((+p.w||0)/sum*100)+"%":"100%"}</small></span><button onclick="onsEd.del(${i})" style="${inp};border-color:#ff7a7a;color:#ff9a9a">✕</button></div>`}).join("");
+ tModal(`<h2 style="margin:0 0 6px">🎁 Premio de la racha de 7 días</h2><p style="margin:0 0 8px;color:#aab;font-weight:500">Esto gana quien complete 7 días seguidos jugando en línea. Con <b>un solo premio</b>, todos ganan ese. Con varios, se sortea según el peso (ej. 10 y 5 = 67 % y 33 %). Los giros que ya estén acumulados usarán el premio nuevo.</p>${rows||'<p style="color:#ffb">Sin premios: los giros se guardan pero no se entrega nada.</p>'}<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button onclick="onsEd.add()" style="${inp}">＋ Agregar premio</button><button onclick="onsEd.save()" style="${inp};background:#e0a823;color:#1a1200;border-color:#ffd86b">💾 Guardar</button><button onclick="tClose()" style="${inp}">Cerrar</button></div>`)}
+window.onsEd={
+ async open(){if(!U||!U.admin||!db)return;try{const p=await onsPool();ed=p.length?p.map(x=>Object.assign({},x)):[{k:"gold",v:500,w:1}];draw()}catch(e){toast("No se pudo abrir el editor")}},
+ chg(){readIn();draw()},
+ add(){readIn();ed.push({k:"gold",v:100,w:1});draw()},
+ del(i){readIn();ed.splice(i,1);draw()},
+ async save(){if(!U||!U.admin||!db)return;readIn();
+  const bad=ed.some(p=>p.k!="pack"&&!(+p.v>=1));if(bad)return toast("Pon una cantidad válida en cada premio");
+  if(!ed.length&&!confirm("¿Dejar la lista vacía? Los giros se guardarán pero no se entregará nada."))return;
+  const pool=ed.map(norm);
+  try{await D("config","secret_roulette").set({pool,upd:Date.now()});ONS.pool=pool;ONS.pl=1;tClose();toast("🎁 Premio de la racha guardado");if(VW=="ms"&&app.style.display!="none")render()}
+  catch(e){console.error(e);toast("No se pudo guardar (revisa permisos de config/secret_roulette)",6000)}}
+};
+{const _p=onsPanel;onsPanel=function(){let h=_p.apply(this,arguments);try{
+ if(!ONS.pl&&U&&db){ONS.pl=1;onsPool().then(p=>{ONS.pool=p;if(VW=="ms"&&app.style.display!="none")render()}).catch(()=>{ONS.pl=0})}
+ let add="";
+ if(ONS.pool){const pool=ONS.pool.map(norm),sum=pool.reduce((a,p)=>a+p.w,0);
+  add+=pool.length?`<p style="margin:8px 0 4px">🎁 <b>Premio:</b> ${pool.length==1?rlLab(pool[0]):pool.map(p=>rlLab(p)+" ("+Math.round(p.w/sum*100)+"%)").join(" · ")}</p>`:`<p class="mut" style="margin:8px 0 4px">🎁 El premio todavía no está programado.</p>`}
+ if(U&&U.admin)add+=`<button class="ghost mini" onclick="onsEd.open()" style="margin-top:6px">⚙️ Programar premio de la racha</button>`;
+ const i=h.lastIndexOf("</div>");return i<0?h:h.slice(0,i)+add+h.slice(i)}catch(e){console.error("[v31]",e);return h}}}
+})();
+</script>
+<script>
+/* ===== v32 · Temporada 2 · nuevo modo historia: rivales de élite desde el inicio, caminos largos, más cartas con efecto y mejores premios ===== */
+(function(){
+"use strict";
+window.defSeason2=function(){
+ const byA=C.slice().sort((a,b)=>b[2]-a[2]),top=byA[0][0];
+ let o=0;const nodes={};
+ const mk=(id,name,av,col,diff,next,x)=>{x=x||{};nodes[id]={name,av,col,diff,next,ord:o++,path:x.path||"",intro:x.intro||"",minLv:x.minLv||0,need:x.need||"any",
+  deck:{lo:x.lo,hi:x.hi,style:x.style||"bal",err:x.err||0,xn:x.xn||0,fx:x.fx||0},
+  rw:{gold:x.gold||0,xp:x.xp||0,cm:x.cm||"none",cats:x.cats||[],cid:x.cid||top,cl:[],packs:{p1:0,p2:0,p3:0,pw:0,...(x.packs||{})}}}};
+ /* tabla por posición dentro de cada reino (6 rivales por reino) */
+ const T={diff:[6,7,7,8,8,9],lo:[5,6,6,7,7,8],hi:[8,9,9,10,10,10],err:[8,5,4,2,0,0],xn:[2,2,3,3,4,5],fx:[1,2,2,3,4,5],
+  gold:[350,450,600,800,1000,1500],xp:[120,150,200,260,320,450],
+  packs:[{p6:1},{p6:1},{p7:1},{p7:2},{p8:1},{p8:2}],
+  cm:["none","none","rand","none","rand","rand"],cats:[[],[],["n7"],[],["n8"],["cce"]]};
+ const reino=(pre,path,col,style,first,names,intros,last)=>{names.forEach((nm,k)=>{const id=pre+(k+1),nx=k<5?[pre+(k+2)]:last;
+  mk(id,nm[0],nm[1],col,T.diff[k],nx,{path,style:k==5?"bal":style,intro:intros[k],lo:T.lo[k],hi:T.hi[k],err:T.err[k],xn:T.xn[k],fx:T.fx[k],gold:T.gold[k],xp:T.xp[k],packs:T.packs[k],cm:T.cm[k],cats:T.cats[k]})})};
+ mk("a1","Vex, el cazarrecompensas","🎯","#9fb4ff",6,["v1","w1","c1","r1"],{path:"Prólogo",intro:"Aquí no hay duelos de práctica. Empieza ya.",lo:5,hi:8,err:10,xn:1,fx:1,gold:300,xp:150,packs:{p6:1}});
+ reino("v","Volcán","#ff6b3d","atk",0,[["Cenizo, el aprendiz de brasa","🌋"],["Ignatia, jinete de magma","🔥"],["Pyro, el centinela","🛡️"],["Escoria, rompe-escudos","⛏️"],["Brasa, domadora de dragones","🐲"],["Vulkaris, señor del volcán","👹"]],
+  ["El volcán decide quién merece seguir.","Mi magma no perdona errores.","Nadie cruza mi muro de fuego.","Tus defensas se derriten igual que el acero.","Mis dragones ya huelen tu miedo.","¡Que la montaña entera te aplaste!"],["e1"]);
+ reino("w","Abismo","#2ea8ff","def",0,[["Nerea, la buceadora","🤿"],["Tritón del arrecife","🔱"],["Abisal, el vigía","🐙"],["Medusa de cristal","🪼"],["Leviatán menor","🐋"],["Thalassor, rey del abismo","🦑"]],
+  ["Aquí abajo se acaba el aire. ¿Y tus ideas?","El arrecife protege a los suyos.","Desde el fondo lo veo todo.","Mi guardia es transparente… y mortal.","La marea me obedece.","El abismo te llama por tu nombre."],["e2"]);
+ reino("c","Cielo","#b6c8ff","bal",0,[["Aero, el mensajero","🕊️"],["Nimbus, el tormentoso","⛈️"],["Cirra, arquera de nubes","🏹"],["Zephyr, el cuchilla","🌪️"],["Tempesta, la invocadora","⚡"],["Tonnante, soberano del cielo","🦅"]],
+  ["El viento ya me contó tus jugadas.","Un rayo basta para decidir un duelo.","Mis flechas no fallan en el aire.","Mis cortes llegan antes que el trueno.","Invoco lo que tú no puedes ver.","Todo el cielo responde a mi voz."],["e1","e2"]);
+ /* Ruinas: en el 4.º rival se elige entre seguir al guardián o tomar el camino secreto */
+ reino("r","Ruinas","#d9b45a","bal",0,[["Kemet, el escriba","📜"],["Anuket, la guardiana","🏺"],["Sobek, centinela de piedra","🗿"],["Isis, la hechicera","🔮"],["Set, el usurpador","🐍"],["Ankhar, faraón eterno","👑"]],
+  ["Cada carta tuya queda escrita en piedra.","Las ruinas guardan secretos que matan.","Soy tan viejo como la arena.","Mi magia viene de antes de las cartas.","Tomé el trono y lo conservaré.","Ante el faraón, todo duelista se arrodilla."],["e2"]);
+ nodes.r4.next=["r5","x1"];
+ mk("x1","Eclipse, la sombra errante","🌑","#c77dff",9,["x2"],{path:"Secreto",minLv:5,style:"atk",intro:"Pocos ven este camino. Menos aún lo terminan.",lo:8,hi:10,xn:5,fx:5,gold:1800,xp:500,packs:{p9:1},cm:"rand",cats:["n9"]});
+ mk("x2","Umbra, la devoradora","🕳️","#c77dff",9,["x3"],{path:"Secreto",style:"def",intro:"Tu mazo es mi alimento.",lo:9,hi:10,xn:5,fx:6,gold:2200,xp:600,packs:{p9:1},cm:"rand",cats:["cu"]});
+ mk("x3","Nocturne, rey del vacío","🌌","#c77dff",10,["e2"],{path:"Secreto",intro:"Aquí termina la luz.",lo:9,hi:10,xn:6,fx:7,gold:3000,xp:800,packs:{p10:1,pce:1},cm:"rand",cats:["cce","cu"]});
+ mk("e1","Aldric, campeón del Norte","🏆","#ffd86b",9,["f1","g1"],{path:"Torneo",intro:"El Norte tiene un solo campeón.",lo:8,hi:10,xn:5,fx:6,gold:2000,xp:600,packs:{p9:1},cm:"rand",cats:["n9"]});
+ mk("e2","Selvara, campeona del Sur","🌙","#ffd86b",9,["g1","h1"],{path:"Torneo",intro:"El Sur no se rinde. Nunca.",lo:8,hi:10,xn:5,fx:6,gold:2000,xp:600,packs:{p9:1},cm:"rand",cats:["n9"]});
+ mk("f1","Cassian, el estratega","🧠","#74c0fc",9,["i1"],{path:"Semifinal",intro:"Ya calculé tu derrota. Solo falta jugarla.",lo:8,hi:10,xn:6,fx:7,gold:2400,xp:700,packs:{p9:2},cm:"rand",cats:["cce"]});
+ mk("g1","Draco Rex, el implacable","🐉","#ff5468",9,["i1","i2"],{path:"Semifinal",style:"atk",intro:"¡Que arda todo!",lo:8,hi:10,xn:6,fx:7,gold:2400,xp:700,packs:{p9:1,pce:1},cm:"rand",cats:["n9","n10"]});
+ mk("h1","Nyx, reina de las sombras","🌑","#9b7bff",9,["i2"],{path:"Semifinal",style:"def",intro:"Ni siquiera verás mis cartas.",lo:8,hi:10,xn:6,fx:7,gold:2400,xp:700,packs:{p9:2},cm:"rand",cats:["cu"]});
+ mk("i1","Orion, campeón nacional","⭐","#ffd86b",10,["j1"],{path:"Final",intro:"El título nacional es mío.",lo:9,hi:10,xn:6,fx:8,gold:3200,xp:900,packs:{p10:1,pce:1},cm:"rand",cats:["n10"]});
+ mk("i2","Selene, la invicta","🌠","#ffd86b",10,["j1"],{path:"Final",intro:"Jamás he conocido la derrota.",lo:9,hi:10,xn:6,fx:8,gold:3200,xp:900,packs:{p10:1,pce:1},cm:"rand",cats:["n10"]});
+ mk("j1","Zeno, el Gran Maestro","👑","#ffe27a",10,["k1"],{path:"Gran final",need:"all",intro:"Demuéstrame que mereces la corona.",lo:9,hi:10,xn:8,fx:9,gold:5000,xp:1200,packs:{p10:2,pu:1},cm:"rand",cats:["cu"]});
+ mk("k1","El Consejo Eterno","🔱","#ffe27a",10,["z1"],{path:"Gran final",intro:"Cinco maestros, una sola voluntad.",lo:9,hi:10,xn:8,fx:10,gold:6500,xp:1500,packs:{p10:3,pu:1,pce:1},cm:"rand",cats:["cu","cce"]});
+ mk("z1","Azrael, el Rey Caído","💀","#ff3b6b",10,["z2"],{path:"Jefe oculto",minLv:7,intro:"Yo existía antes que el primer duelo.",lo:10,hi:10,xn:8,fx:12,gold:8000,xp:2000,packs:{p10:3,pu:2},cm:"spec",cid:top});
+ mk("z2","Anubis Prime, el Primer Duelista","⚖️","#ff1f4f",10,[],{path:"Jefe final",minLv:9,intro:"Todos los duelos empezaron conmigo. El tuyo termina aquí.",lo:10,hi:10,xn:10,fx:14,gold:15000,xp:3000,packs:{p10:5,pu:3,pce:2},cm:"spec",cid:top});
+ return{num:2,name:"El Ascenso de los Cuatro Reinos",desc:"Rivales de élite desde el primer duelo. Cuatro reinos, caminos mucho más largos y mazos cada vez más llenos de cartas con efecto. Premios desde sobres de nivel 6.",end:"",nodes}};
+
+/* si la Temporada 2 aún no se guardó en la base de datos, se usa esta plantilla (no la de la Temporada 1) */
+{const _n=normSeason;normSeason=function(d,sid){if(sid=="s2"&&!(d&&d.nodes&&typeof d.nodes=="object"))d=window.defSeason2();return _n.call(this,d,sid)}}
+
+Object.assign(ACT,{
+ async sopen2(){if(!U||!U.admin||!db)return;const m=SA.meta||META;if(m.seasons&&m.seasons.s2)return toast("La Temporada 2 ya existe");
+  if(SA.dirty&&!confirm("Tienes cambios sin guardar en el editor de temporadas. Si abres la Temporada 2 se perderán. ¿Continuar?"))return;
+  if(!confirm("¿ABRIR LA TEMPORADA 2 ahora?\n\n• Se crea el nuevo modo historia («El Ascenso de los Cuatro Reinos») y se vuelve la temporada activa para TODOS los jugadores.\n• La Temporada 1 se conserva y nadie pierde su progreso ni sus premios.\n• Los rivales son mucho más difíciles desde el inicio y los premios arrancan con sobres de nivel 6.\n\nDespués puedes editar cualquier rival desde este mismo panel."))return;
+  try{const d=window.defSeason2(),nodes=cleanNodes(d.nodes);
+   const s1=await D("config","season_s1").get();
+   if(!s1.exists&&STY&&STY.sid=="s1")await D("config","season_s1").set({num:STY.num||1,name:STY.name||"Temporada 1",desc:STY.desc||"",end:STY.end||"",nodes:cleanNodes(STY.nodes),upd:Date.now()});
+   await D("config","season_s2").set({num:2,name:d.name,desc:d.desc,end:"",nodes,upd:Date.now()});
+   const meta=cleanMeta({cur:"s2",seasons:{...m.seasons,s2:{num:2,name:d.name}},cfg:m.cfg||META.cfg});
+   await D("config","story").set({cur:"s2",seasons:meta.seasons,cfg:meta.cfg,upd:Date.now()});
+   SA.meta=meta;SA.drafts.s2=normSeason({num:2,name:d.name,desc:d.desc,end:"",nodes},"s2");SA.sid="s2";SA.sel=sIds(SA.drafts.s2.nodes)[0]||null;SA.dirty=0;SA.mod={};
+   toast("🚀 ¡Temporada 2 abierta para todos los jugadores!",7000);render()}
+  catch(e){console.error(e);toast("No se pudo abrir la Temporada 2. Revisa los permisos de Firestore (config/story y config/season_s2)",7000)}}
 });
 })();
 </script>
