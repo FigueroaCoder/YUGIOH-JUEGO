@@ -1831,11 +1831,11 @@ if(got&&U&&U.uid==uid){U.col.packs=U.col.packs||{};U.col.packs.pwu=(U.col.packs.
 
 /* ===== MUSICA: 3 canciones en bucle, mas bajita en combate, boton de configuracion ===== */
 (function(){
-const TR=["Red_on_My_Hands.mp3","We_Were_Speaking_But_Never.mp3","musica1.mp3","musica2.mp3","musica3.mp3"],TN=["Red on My Hands","We Were Speaking, But Never","","",""],VM=.35,VC=.12,K="duelo_music";
+const TR=["navidad.mp3","Red_on_My_Hands.mp3","We_Were_Speaking_But_Never.mp3","musica1.mp3","musica2.mp3","musica3.mp3"],TN=["Navidad","Red on My Hands","We Were Speaking, But Never","","",""],VM=.35,VC=.12,K="duelo_music";
 let on=true,idx=0,gest=0,started=0,rt=0;
 try{on=localStorage.getItem(K)!=="0"}catch(e){}
 const au=new Audio();au.preload="auto";au.volume=VM;
-const nowT=()=>{const e=document.getElementById("mnow");if(e)e.textContent=TN[idx]?"🎵 "+TN[idx]+" · IADOMination":""};
+const nowT=()=>{const e=document.getElementById("mnow");if(e)e.textContent=TN[idx]?"🎵 "+TN[idx]+(idx==0?"":" · IADOMination"):""};
 const load=()=>{au.src=TR[idx];nowT()};
 au.onended=()=>{idx=(idx+1)%TR.length;load();au.play().catch(()=>{})};
 au.onplaying=()=>{rt=0};au.onerror=()=>{if(rt<1){rt++;setTimeout(()=>{load();if(on&&gest)au.play().catch(()=>{})},1200);return}rt=0;idx=(idx+1)%TR.length;setTimeout(()=>{load();if(on&&gest)au.play().catch(()=>{})},800)};
@@ -2164,7 +2164,7 @@ function gfNext(){if(GF.showing||!GF.queue.length)return;gfStyle();const g=GF.qu
 Object.assign(ACT,{ggift(){gfOpen()}});
 
 /* ===== Trío en línea: robustez ===== */
-const BUILD3="t3-2026.11.21a";
+const BUILD3="2026.12.12-s2-sync";
 function rxCard(A,m){const q=P[A];let c=q.hand[m.h];if(c&&(m.id==null||c.id==m.id))return c;
  if(m.id!=null){c=q.hand.find(x=>x.id==m.id);if(c)return c;const k=q.deck.findIndex(x=>x.id==m.id);if(k>=0){c=q.deck.splice(k,1)[0];try{updDk(A)}catch(e){}}}
  if(!c){const b=CB[m.id]||[];c={id:m.id,n:b[1]||"?",a:b[2]||0,d:b[3]||0}}
@@ -5515,6 +5515,81 @@ Object.assign(ACT,{
    toast("🚀 ¡Temporada 2 abierta para todos los jugadores!",7000);render()}
   catch(e){console.error(e);toast("No se pudo abrir la Temporada 2. Revisa los permisos de Firestore (config/story y config/season_s2)",7000)}}
 });
+})();
+</script>
+<script>
+/* ===== v33 · Duelos en línea (1 vs 1 y tríos): misma versión, jugadas que no se pierden, detección y reparación de desincronización ===== */
+(function(){
+"use strict";
+const BN=2026121204,BUILD=BUILD3;
+const inMatch=()=>typeof ON!="undefined"&&!!ON.on;
+const bar=(id,html,top)=>{let b=document.getElementById(id);if(!html){if(b)b.remove();return}
+ if(!b){b=document.createElement("div");b.id=id;b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);"+(top?"top:max(8px,env(safe-area-inset-top))":"top:max(52px,calc(env(safe-area-inset-top) + 44px))")+";z-index:2147483000;background:#7a1f1f;color:#fff;border:1px solid #ffb3b3;border-radius:12px;padding:10px 14px;font:700 15px Rajdhani,sans-serif;box-shadow:0 8px 24px #000a;max-width:92vw;text-align:center";document.body.appendChild(b)}
+ b.innerHTML=html};
+const btn='style="margin-left:8px;padding:6px 12px;border-radius:8px;border:1px solid #fff8;background:#fff2;color:#fff;font:700 14px Rajdhani,sans-serif;cursor:pointer;clip-path:none"';
+
+/* ---------- 1) actualización automática: todos deben jugar con la misma versión ---------- */
+window.gvReload=()=>{try{sessionStorage.setItem("gv_try",String(Date.now()))}catch(e){}const u=new URL(location.href);u.searchParams.set("v",String(BN));location.replace(u.toString())};
+async function gvCheck(){if(typeof db=="undefined"||!db||typeof U=="undefined"||!U)return;
+ try{const r=D("config","gamever"),s=await r.get(),d=s.exists?s.data():null;
+  if(d&&(d.bn||0)>BN){let t=0;try{t=+sessionStorage.getItem("gv_try")||0}catch(e){}
+   if(!inMatch()&&Date.now()-t>10*60000){gvReload();return}
+   bar("upb","⚠️ Hay una versión nueva del juego y tu navegador tiene una copia vieja. "+(inMatch()?"Al terminar tu duelo, r":"R")+"ecarga con Ctrl+F5 (PC) o borra la caché (celular)."+(inMatch()?"":' <button '+btn+' onclick="gvReload()">Actualizar ahora</button>'),1);return}
+  bar("upb","");
+  if(U.admin&&(!d||(d.bn||0)<BN))await r.set({bn:BN,ver:BUILD,upd:Date.now(),by:U.name||""})}catch(e){}}
+setTimeout(gvCheck,8000);setInterval(gvCheck,180000);
+
+/* ---------- 2) firma del tablero: detecta cuando los dos jugadores ya no ven lo mismo ---------- */
+const hs=a=>{let h=5381;for(let i=0;i<a.length;i++)h=((h<<5)+h+a.charCodeAt(i))|0;return(h>>>0).toString(36)};
+const cid=c=>c?String(c.id):"-";
+const pSig=p=>[p.lp,p.deck.length,p.hand.map(cid).sort().join(","),p.gy.map(cid).sort().join(","),p.A.map(cid).join(","),p.D.map(cid).join(",")].join("|");
+const sigSend=()=>G.n3?hs([0,1,2].map(a=>pSig(P[LOC(a)])).join("#")):hs(pSig(P[0])+"#"+pSig(P[1]));
+const sigRecv=()=>G.n3?hs([0,1,2].map(a=>pSig(P[LOC(a)])).join("#")):hs(pSig(P[1])+"#"+pSig(P[0]));
+
+/* ---------- 3) envío de jugadas a prueba de fallos (reintenta y no pisa la jugada del rival) ---------- */
+async function send(m){const mid=ON.mid,ref=D("matches",mid).collection("moves").doc(String(m.n).padStart(5,"0"));
+ for(let i=0;i<4;i++){
+  try{await ref.firestore.runTransaction(async t=>{const r=await t.get(ref);if(r.exists){if(r.data().by===m.by)return;throw"dup"}t.set(ref,m)});return}
+  catch(e){if(e==="dup"){collision();return}await new Promise(r=>setTimeout(r,700*(i+1)))}}
+ try{await ref.set(m)}catch(e){toast("Problema de conexión al enviar tu jugada")}}
+function collision(){if(!inMatch()||ON.trio||G.n3)return toast("⚠️ Una jugada coincidió con la de otro jugador. Si ves cartas distintas, recarga con Ctrl+F5.",7000);
+ toast("⚠️ Tu jugada coincidió con la de tu rival: resincronizando…",5000);D("matches",ON.mid).update({rsy:FV.increment(1)}).catch(()=>{})}
+tx=function(m){if(!ON.on||ON.spec)return;m.n=ON.seq++;m.by=ON.role;if(m.t=="end"){try{m.sg=sigSend()}catch(e){}}send(m)};
+txn=function(m){if(!ON.on)return;m.n=ON.seq++;m.by=String(ON.npcSeat);if(m.t=="end"){try{m.sg=sigSend()}catch(e){}}send(m)};
+
+/* ---------- 4) comparar la firma cuando llega el fin de turno del otro ---------- */
+function mismatch(m){ON.sgBad=(ON.sgBad||0)+1;console.warn("[sync] tablero distinto en la jugada",m.n);
+ if(G.n3||ON.trio){bar("verb","⚠️ Se detectó una diferencia entre tu tablero y el de otro jugador. Si ves cartas distintas, recarga con Ctrl+F5.");notify("Posible desincronización","Tu tablero no coincide con el de otro jugador. Si ves cartas distintas, recarga la página.");return}
+ if((ON.rsCount||0)<3){ON.rsCount=(ON.rsCount||0)+1;toast("⚠️ Tu tablero no coincide con el de tu rival: resincronizando…",5000);D("matches",ON.mid).update({rsy:FV.increment(1)}).catch(()=>{})}
+ else bar("verb","⚠️ Tu tablero sigue sin coincidir con el de tu rival. Recarga con Ctrl+F5 para reanudar el duelo.")}
+{const _rx=rxApply;rxApply=async function(m){try{if(m&&m.t==="end"&&m.sg&&ON.on&&!ON.spec&&sigRecv()!==m.sg)mismatch(m)}catch(e){console.error(e)}return _rx.apply(this,arguments)}}
+
+/* ---------- 5) reconstruir el duelo desde el registro de jugadas (la verdad está en la base de datos) ---------- */
+async function doResync(){if(!ON.on||ON.trio||G.n3||ON.spec||ON.rsBusy)return;ON.rsBusy=1;const mid=ON.mid,role=ON.role;
+ try{const ref=D("matches",mid),[ms,md]=await Promise.all([ref.collection("moves").orderBy("n").get(),ref.get()]);
+  const mv=ms.docs.map(d=>d.data()),m=md.data();if(!m||!m.decks)throw"sin datos";
+  if(mv.some(x=>x.t==="res"||x.t==="kick"))throw"fin";
+  for(let i=0;i<mv.length;i++)if(mv[i].n!==i)throw"hueco";
+  cleanupOnline();startOnline(mid,role,{id:mid,...m},mv);toast("🔄 Duelo resincronizado",3500)}
+ catch(e){console.warn("[sync] no se pudo resincronizar",e);bar("verb","⚠️ No se pudo resincronizar el duelo ("+(e&&e.message||e)+"). Recarga con Ctrl+F5 y pulsa REANUDAR.")}
+ setTimeout(()=>{ON.rsBusy=0},2500)}
+window.v33Resync=doResync;
+
+/* ---------- 6) 1 vs 1: misma versión, sondeo de jugadas perdidas y orden de resincronizar ---------- */
+function attach(mid,role){const o=role=="a"?"b":"a";ON.verWarned=0;
+ D("matches",mid).update({["ver_"+role]:BUILD}).catch(()=>{});
+ ON.subs.push(D("matches",mid).onSnapshot(d=>{const x=d.data();if(!x||!ON.on||ON.mid!==mid)return;
+  const ov=x["ver_"+o];if(ov&&ov!==BUILD&&!ON.verWarned){ON.verWarned=1;bar("verb","⚠️ Tu rival tiene otra versión del juego. Los dos deben recargar con Ctrl+F5 (PC) o borrar la caché (celular), si no el duelo puede verse distinto para cada uno."+(ON.seq==0?' <button '+btn+' onclick="gvReload()">Actualizar ahora</button>':""));notify("Versión distinta del juego","Tu rival tiene otra versión. Recarguen la página (Ctrl+F5).")}
+  if(ON.rsy===undefined)ON.rsy=x.rsy||0;else if((x.rsy||0)>ON.rsy){ON.rsy=x.rsy;doResync()}}));
+ let lk="",lt=Date.now();const iv=setInterval(async()=>{if(!ON.on||ON.mid!==mid||G.over||ON.pollBusy)return;const k=G.n+":"+ON.seq+":"+G.t+":"+ON.q.length;if(k!==lk){lk=k;lt=Date.now();return}if(Date.now()-lt<6000)return;
+  ON.pollBusy=1;try{const sn=await D("matches",mid).collection("moves").where("n",">=",ON.seq).get();let add=0;sn.docs.forEach(dc=>{const x=dc.data();if(x.by!==ON.role&&!ON.q.some(y=>y.n===x.n)){ON.q.push(x);add++}});if(add)rxPump()}catch(e){}ON.pollBusy=0},5000);
+ ON.subs.push(()=>clearInterval(iv))}
+{const _s=startOnline;startOnline=function(mid,role,m,rp){const was=ON.on,r=_s.apply(this,arguments);try{if(!was&&ON.on&&ON.mid===mid&&!G.n3)attach(mid,role)}catch(e){console.error("[v33]",e)}return r}}
+{const _c=cleanupOnline;cleanupOnline=function(){bar("verb","");return _c.apply(this,arguments)}}
+
+/* ---------- 7) reanudar / resincronizar también repite las invocaciones de Exodia ---------- */
+{const _a=rxApply0;rxApply0=async function(m){if(m&&m.t=="exo"){G.busy=1;await exoSummon(1,m.s,m.i);if(!G.over)await spend();return}return _a.apply(this,arguments)}}
+{const _m=myApply;myApply=async function(m){if(m&&m.t=="exo"){G.busy=1;await exoSummon(0,m.s,m.i);if(!G.over)await spend();return}return _m.apply(this,arguments)}}
 })();
 </script>
 </body></html>
