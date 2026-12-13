@@ -5876,17 +5876,24 @@ document.addEventListener("click",e=>{
    Para ajustar la dureza, edita solo esta tabla (un valor por nivel 1..10):                                   */
 (function(){
 const GEN={
- ruido:[.55,.45,.35,.28,.2,.14,.09,.05,.02,0],      /* cuánto "se equivoca" al evaluar (0 = jugada perfecta) */
- ve:[0,0,0,1,1,1,1,1,1,1],                          /* 1 = ve tu mano y planea contra ella */
- efecto:[2,4,5,7,9,11,13,15,17,19],                 /* cartas con efecto mínimas en su mazo (máx. 20) */
- poder:[0,0,0,2,3,4,5,6,7,8],                       /* cartas de poder mínimas en su mazo (máx. 10) */
- lp:[0,0,0,0,0,400,800,1200,1600,2000]};            /* LP extra mínimos (se suman a 8000) */
+ ruido:[.4,.3,.22,.15,.1,.06,.03,.01,0,0],      /* cuánto "se equivoca" al evaluar (0 = jugada perfecta) */
+ ve:[0,1,1,1,1,1,1,1,1,1],                          /* 1 = ve tu mano y planea contra ella */
+ efecto:[4,6,8,10,12,14,16,18,20,20],                 /* cartas con efecto mínimas en su mazo (máx. 20) */
+ poder:[0,1,2,3,4,5,6,8,9,10],                       /* cartas de poder mínimas en su mazo (máx. 10) */
+ lp:[0,0,200,400,700,1000,1400,1800,2300,3000],
+ cce:[1,1,2,2,3,3,4,5,6,7]};   /* comodines con efecto garantizados en su mazo */            /* LP extra mínimos (se suman a 8000) */
 const gl=id=>{try{const n=STY.nodes[id],L=layers(),mx=Math.max(1,L.length-1);let d=0;L.forEach((r,i)=>{if(r.includes(id))d=i});
  return Math.max(1,Math.min(10,Math.round(1+9*(.5*d/mx+.5*((n.diff||1)-1)/9))+Math.max(0,(STY.num||1)-1)))}catch(e){return 1}};
 const idOf=n=>{try{return Object.keys(STY.nodes).find(k=>STY.nodes[k]===n)}catch(e){return null}};
 /* mazo más fuerte y con más efectos según el nivel */
 {const _sd=storyDeck;storyDeck=function(n){const id=n&&idOf(n);if(!id)return _sd.apply(this,arguments);const g=gl(id)-1,d=n.deck||{};
- return _sd.call(this,{...n,deck:{...d,fx:Math.max(+d.fx||0,GEN.efecto[g]),xn:Math.max(+d.xn||0,GEN.poder[g])}})}}
+ return addCce(_sd.call(this,{...n,deck:{...d,fx:Math.max(+d.fx||0,GEN.efecto[g]),xn:Math.max(+d.xn||0,GEN.poder[g])}}),GEN.cce[g])}}
+function addCce(deck,want){try{if(typeof CCE==="undefined"||!Array.isArray(deck))return deck;let have=deck.filter(c=>CCE[c.id]).length;if(have>=want)return deck;
+ const used=new Set(deck.map(c=>c.id)),isW=id=>{try{return WK.includes(lv(+id))}catch(e){return false}};
+ const pool=sh(Object.keys(CCE).map(Number).filter(i=>CB[i]&&!used.has(i)));
+ const weak=deck.filter(c=>!CCE[c.id]&&!ULT[c.id]&&!isW(c.id)).sort((x,y)=>x.a+x.d-y.a-y.d),out=deck.slice();
+ while(have<want&&pool.length&&weak.length){const p=pool.shift(),r=weak.shift();out[out.indexOf(r)]={id:p,n:CB[p][1],a:CB[p][2],d:CB[p][3]};have++}
+ return out.length==30?out:deck}catch(e){console.error("addCce",e);return deck}}
 /* al empezar el duelo: IA estratégica siempre, ve tu mano según nivel, sin fallos "tontos", LP extra */
 {const _ss=startStory;startStory=function(id){_ss.apply(this,arguments);const c=STORY.cur;if(!c||c.id!=id||c.practice||c.tourn||!STY.nodes[id])return;
  const g=gl(id);c.g=g;c.smart=1;c.err=0;c.peek=GEN.ve[g-1]?1:0;
@@ -5894,7 +5901,9 @@ const idOf=n=>{try{return Object.keys(STY.nodes).find(k=>STY.nodes[k]===n)}catch
  try{log("Rival genio · nivel "+g+" de 10"+(c.peek?" · ve tu mano":""))}catch(_){}}}
 /* en cada turno del rival: sus pesos de evaluación se afinan con el nivel (más defensa, más ofensiva, menos ruido) */
 {const C0={...NPCAI.cfg},_n=npcSmartTurn;npcSmartTurn=function(){const c=STORY.cur,g=c&&c.g&&!c.tourn&&!c.practice?c.g:0;Object.assign(NPCAI.cfg,C0);
- if(g){const j=GEN.ruido[g-1],r=()=>1+(Math.random()*2-1)*j,k=NPCAI.cfg;k.safe=C0.safe*(.85+.05*g)*r();k.off=C0.off*(.9+.08*g)*r();k.fld=C0.fld*r();k.hnd=C0.hnd*r();k.unseen=Math.min(1.2,C0.unseen*(.8+.05*g))}
+ if(g){const j=GEN.ruido[g-1],r=()=>1+(Math.random()*2-1)*j,k=NPCAI.cfg;k.safe=C0.safe*(1+.06*g)*r();k.off=C0.off*(1.2+.12*g)*r();k.fld=C0.fld*r();k.hnd=C0.hnd*r();k.unseen=Math.min(1.2,C0.unseen*(.8+.05*g));k.shd=C0.shd*(1+.08*g);
+  /* equilibrio: ataca fuerte pero protege su campo y su vida; remata cuando puedes ganar, se cuida cuando va perdiendo */
+  try{const me=P[1],op=P[0];if(op&&op.lp<=4000)k.off*=1.3;if(op&&op.lp<=2000)k.off*=1.25;if(me&&me.lp<=3000){k.safe*=1.4;k.off*=.9}if(me&&op&&me.lp<op.lp)k.safe*=1.15}catch(_){}}
  return _n.apply(this,arguments)}}
 })();
 </script>
