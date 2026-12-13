@@ -5500,7 +5500,9 @@ window.defSeason2=function(){
 
 
 /* si la Temporada 2 aún no se guardó en la base de datos, se usa esta plantilla (no la de la Temporada 1) */
-{const _n=normSeason;normSeason=function(d,sid){if(sid=="s2"&&!(d&&d.nodes&&typeof d.nodes=="object"))d=window.defSeason2();return _n.call(this,d,sid)}}
+{const _n=normSeason;normSeason=function(d,sid){if(sid=="s2"&&!(d&&d.nodes&&typeof d.nodes=="object"))d=window.defSeason2();const o=_n.call(this,d,sid);
+ /* los últimos 9 rivales salen en "Coming soon" aunque la temporada ya estuviera guardada sin esa marca; al liberarlos queda soon:false y ya no se vuelven a ocultar */
+ if(sid=="s2"&&o&&o.nodes)["j1","k1","k2","k3","k4","k5","z1","z2","z3"].forEach(id=>{const n=o.nodes[id];if(n&&n.soon===undefined)n.soon=true});return o}}
 
 Object.assign(ACT,{
  async sopen2(){if(!U||!U.admin||!db)return;const m=SA.meta||META;if(m.seasons&&m.seasons.s2)return toast("La Temporada 2 ya existe");
