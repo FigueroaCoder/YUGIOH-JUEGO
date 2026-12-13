@@ -5806,13 +5806,14 @@ const st=document.createElement("style");st.textContent=`
 .xrwe .xc{display:flex;flex-wrap:wrap;gap:6px}.xrwe .xc label{display:flex;align-items:center;gap:5px;margin:0;background:#ffffff0d;border:1px solid #ffffff22;border-radius:14px;padding:3px 9px;opacity:1}
 .xrwe .xc input{width:auto}.xrwe .xch{background:#ffffff14;border-radius:14px;padding:3px 10px;font-size:12px}.xrwe .xch a{cursor:pointer;margin-left:6px;opacity:.8}
 .xrwe .xrow{display:flex;gap:8px}.xrwe .xrow select{flex:1}
-.sy-sec .xrwe-hint{font-size:10px;opacity:.55;font-weight:400;margin-left:8px;letter-spacing:.04em;text-transform:none}`;
+.sy-n{position:relative}.xrwe-pen{position:absolute;top:3px;right:3px;z-index:5;width:26px;height:26px;padding:0;border-radius:50%;border:1px solid #52e0ffaa;background:#0d1431ee;color:#fff;cursor:pointer;font-size:13px;line-height:1}.xrwe-bar{text-align:right;margin:0 0 8px}.sy-sec .xrwe-hint{font-size:10px;opacity:.55;font-weight:400;margin-left:8px;letter-spacing:.04em;text-transform:none}`;
 document.head.appendChild(st);
 let M=null,E=null,last=0,busy=0;
 const ni=(v,a,b)=>Math.max(a,Math.min(b,Math.floor(+v||0)));
 const rwHit=t=>{if(!t||!t.closest||!t.closest("#sdet"))return 0;if(t.closest(".sy-rw,.sy-strip,.sy-more,.sy-cw"))return 1;const s=t.closest(".sy-sec");return s?/premios|posibles cartas/i.test(s.textContent):0};
 const close=()=>{if(M){M.remove();M=null;E=null}document.removeEventListener("keydown",key,true)};
 const key=e=>{if(e.key=="Escape"){e.stopPropagation();close()}};
+window.xrweOpen=id=>{if(id&&STY.nodes[id])ST.sel=id;open()};
 function open(){
  if(!U||!U.admin||M)return;const id=ST.sel,n=STY&&STY.nodes[id];if(!n)return;const r=n.rw||{};
  E={id,gold:r.gold||0,xp:r.xp||0,cm:r.cm||"none",cats:(r.cats||[]).slice(),cid:+r.cid||0,cl:(r.cl||[]).map(Number).filter(i=>CB[i]),all:!!r.all,packs:{...(r.packs||{})},q:""};
@@ -5867,7 +5868,10 @@ document.addEventListener("click",e=>{
  else if(last&&now-last<450&&e.target.closest&&e.target.closest("#pkfx")){last=0;try{fxClose()}catch(_){}open()}
  else last=0},true);
 /* pista visible solo para el admin */
-{const _d=detail;detail=function(){let h=_d.apply(this,arguments);if(U&&U.admin)h=h.replace('<div class="sy-sec">Premios por ganar</div>','<div class="sy-sec">Premios por ganar<span class="xrwe-hint">doble clic para editar</span></div>');return h}}
+{const _d=detail;detail=function(){let h=_d.apply(this,arguments);if(U&&U.admin)h=h.replace('<div class="sy-sec">Premios por ganar</div>','<div class="sy-sec">Premios por ganar<span class="xrwe-hint">doble clic para editar</span><button class="mini" type="button" style="margin-left:auto" onclick="xrweOpen()">✏️ Editar premios</button></div>');return h}}
+/* el administrador edita los premios directamente en el mapa de la historia: lápiz en cada rival y botón en su ficha */
+{const _nh=nodeHtml;nodeHtml=function(i){const h=_nh.apply(this,arguments);if(!(U&&U.admin)||typeof h!="string"||h.includes("xrwe-pen"))return h;return h.replace(/<\/div>\s*$/,'<button class="xrwe-pen" type="button" title="Editar premios (solo administrador)" onclick="event.stopPropagation();xrweOpen(\''+i+'\')">✏️</button></div>')}}
+{const _dd=detail;detail=function(){let h=_dd.apply(this,arguments);if(!(U&&U.admin)||typeof h!="string"||h.includes("xrweOpen"))return h;return h.replace(/(<div class="sy-det"[^>]*>)/,'$1<div class="xrwe-bar"><button class="mini" type="button" onclick="xrweOpen()">✏️ Editar premios</button></div>')}}
 })();
 
 /* ---------- v38: rivales del modo Historia = GENIOS que mejoran conforme avanzas ----------
