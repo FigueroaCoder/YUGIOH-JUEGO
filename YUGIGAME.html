@@ -3719,6 +3719,14 @@ if(got&&U&&U.uid==uid){U.col.packs=U.col.packs||{};["pts","plr","pzc"].forEach(t
 if(did&&U&&U.uid==uid){U.col.packs=U.col.packs||{};["p1","p2","p3","pw"].forEach(t=>U.col.packs[t]=0);U.arc11=1;try{render()}catch(e){}}}catch(e){console.error(e)}}
 const _sc=setUser;setUser=function(uid,d){_sc.apply(this,arguments);if(U&&d&&d.col&&!d.arc11&&db&&nkey(d.name||"")=="areli rios")arClean(uid)}}
 
+/* ===== v39.4: +3 victorias en el historial y el ranking de la temporada actual de «Areli Ríos» (una sola vez, se aplica al entrar el admin) ===== */
+{const _wn2=watchNewUsers;watchNewUsers=function(){_wn2.apply(this,arguments);(async()=>{if(!U||!U.admin||!db)return;
+ try{const n=await D("names",nkey("areli rios")).get();if(!n.exists)return;const uid=n.data().uid,ref=D("users",uid),pre=await ref.get();if(!pre.exists||(pre.data()||{}).hw3a)return;
+  const sea=rkSeason();let rkOk=true;try{const rr=Co("rank_"+sea).doc(uid),rs=await rr.get(),o=rs.exists?rs.data():{p:0,w:0,l:0};await rr.set({name:(pre.data().name)||"Areli Ríos",p:(o.p||0)+75,w:(o.w||0)+3,l:o.l||0,ts:Date.now()})}catch(e){rkOk=false;console.error(e)}
+  let did=0;await db.runTransaction(async tx=>{const sn=await tx.get(ref),x=sn.data()||{};if(x.hw3a)return;const t=Date.now(),h=[0,1,2].map(i=>({r:"w",vs:"Victoria otorgada",m:"online",d:t+i,t:0}));
+   tx.update(ref,{"stats.played":((x.stats||{}).played||0)+3,"stats.wins":((x.stats||{}).wins||0)+3,history:[...(x.history||[]),...h],hw3a:true});did=1});
+  if(did)toast("🏆 +3 victorias agregadas a Areli Ríos (temporada "+sea.replace("_","-")+")"+(rkOk?"":" · ojo: no se pudo actualizar el ranking"),9000)}catch(e){console.error(e)}})()}}
+
 /* ===== v12: fecha límite por ronda + avisos del torneo ===== */
 function trnEffSt(st){st=trnP1(st);if(!st||!st.hrs||!st.dl||!(st.rd>=1))return st;const ms=st.hrs*36e5,n=Date.now();let rd=st.rd,dl=st.dl;const cl=Object.assign({},st.cl);while(rd<=TNMAX&&n>dl){cl[rd]=dl;rd++;dl+=ms}return Object.assign({},st,{rd,cl,dl})}
 function trnDlTxt(){const st=TRN.st;if(!st||!st.dl||!(st.rd>=1&&st.rd<=TNMAX))return"";const ms=st.dl-Date.now();if(ms<=0)return"El plazo terminó";const m=Math.floor(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60);return"Faltan "+(d?d+" d ":"")+(d||h?h+" h ":"")+(m%60)+" min"}
