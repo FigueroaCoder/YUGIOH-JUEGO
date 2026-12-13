@@ -687,7 +687,7 @@ UN.push(Co("challenges").where("to","==",U.uid).onSnapshot(s=>s.docChanges().for
 UN.push(Co("challenges").where("from","==",U.uid).onSnapshot(s=>s.docChanges().forEach(ch=>{if(ch.type=="removed"||!OUT||ch.doc.id!=OUT.id)return;const c=ch.doc.data(),nm=OUT.name;
  if(c.status=="declined"){OUT=null;showInc();notify("Reto rechazado",nm+" rechazó tu reto")}else if(c.status=="expired"){OUT=null;showInc();toast(nm+" no respondió a tiempo")}else if(c.status=="busy"){OUT=null;showInc();toast(nm+" está ocupado en otro duelo")}else if(c.status=="dnd"){OUT=null;showInc();toast(nm+" tiene activado No molestar")}
  else if(c.status=="accepted"){const id=ch.doc.id;OUT=null;showInc();notify("Reto aceptado",nm+" aceptó tu reto. ¡A duelar!");beginFrom(id)}}),()=>{}));
-watchStory();watchMine();syncCards();setTimeout(checkResume,(window.gvRecFresh&&gvRecFresh())?200:2500);avSync();watchCpk()}
+watchStory();watchMine();syncCards();setTimeout(checkResume,(window.gvRecFresh&&gvRecFresh())?200:900);avSync();watchCpk()}
 async function beginFrom(id){if(ON.on)return;try{const m=await D("matches",id).get();if(!m.exists)return;await D("challenges",id).update({status:"started"}).catch(()=>{});startOnline(id,"a",m.data())}catch(e){toast("No se pudo iniciar el duelo")}}
 const CHMS=10000;let CHI=0;function expireCh(c){INC=INC.filter(x=>x.id!=c.id);showInc();D("challenges",c.id).update({status:"expired"}).catch(()=>{})}
 function showInc(){clearInterval(CHI);mdl.querySelectorAll(".ch").forEach(e=>e.remove());const c=INC[0];
@@ -5610,9 +5610,17 @@ function autoRecover(why){if(!inMatch()||ON.spec)return false;const mid=ON.mid,t
  ON.recovering=1;console.warn("[sync] recarga automática:",why);recUI(true);
  setTimeout(()=>{const u=new URL(location.href);u.searchParams.set("rc",String(Date.now()));location.replace(u.toString())},800);
  return true}
-async function autoResume(){const r=recGet();if(!r)return false;recClear();
- if(!U||!db||ON.on){recUI(false);return false}
- try{const mref=D("matches",r.mid),[md,ms]=await Promise.all([mref.get(),mref.collection("moves").orderBy("n").get()]);
+async function findActive(){const now=Date.now(),bt=x=>Math.max(x.beat_a||0,x.beat_b||0,x.beat_0||0,x.beat_1||0,x.beat_2||0);
+ const L=[];for(const f of ["a","b"]){const q=await Co("matches").where(f,"==",U.uid).where("status","==","playing").get();q.docs.forEach(d=>L.push({id:d.id,...d.data()}))}
+ const m1=L.filter(x=>!x.trio&&x.decks&&now-bt(x)<600000).sort((a,b)=>bt(b)-bt(a))[0];if(m1)return{mid:m1.id,trio:false};
+ const rs=await Co("rooms").where("mem","array-contains",U.uid).get();
+ const rooms=rs.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.status==="playing"&&x.mid).sort((a,b)=>(b.startedAt||0)-(a.startedAt||0)).slice(0,3);
+ for(const rm of rooms){const md=await D("matches",rm.mid).get();if(!md.exists)continue;const m=md.data();if(m.status!=="playing"||now-bt(m)>600000)continue;if(m["gone_"+rm.seats.indexOf(U.uid)])continue;return{mid:rm.mid,trio:true}}
+ return null}
+async function autoResume(){let r=recGet();if(r)recClear();
+ if(!U||!db||ON.on){if(r)recUI(false);return false}
+ try{if(!r){r=await findActive();if(!r)return false;recUI(true)}
+  const mref=D("matches",r.mid),[md,ms]=await Promise.all([mref.get(),mref.collection("moves").orderBy("n").get()]);
   const m=md.exists?md.data():null;if(!m||m.status!=="playing")throw"fin";
   const mv=ms.docs.map(d=>d.data());for(let i=0;i<mv.length;i++)if(mv[i].n!==i)throw"hueco";
   if(ON.on)return true;
