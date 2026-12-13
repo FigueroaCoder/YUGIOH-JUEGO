@@ -5784,5 +5784,118 @@ window.xsoon={
  <div class="row" style="flex-wrap:wrap;gap:8px">${b(n.soon?"🔓 Liberar este rival":"🔒 Poner en Coming soon","xsoon.tg()",1)}${b("🔓 Liberar el siguiente en orden","xsoon.next()")}${b("🔒 Este y todos los que siguen","xsoon.from()")}</div><p class="mut" style="margin:8px 0 0">Liberar o bloquear se guarda al instante (también guarda otros cambios pendientes).</p></div>`;
  h=h.replace(mk,panel+mk)}catch(e){console.error("[v36]",e)}return h}}
 })();
+
+/* ---------- v37: doble clic (admin) sobre "Premios por ganar" para editar el premio del rival ---------- */
+(function(){
+if(window.__xrwe)return;window.__xrwe=1;
+const st=document.createElement("style");st.textContent=`
+.xrwe-bg{position:fixed;inset:0;background:#02051099;backdrop-filter:blur(3px);z-index:100000;display:flex;align-items:center;justify-content:center;padding:14px}
+.xrwe{width:min(600px,100%);max-height:92vh;overflow:auto;background:#0d1431;border:1px solid #52e0ff66;border-radius:12px;padding:18px;color:#e8eeff;box-shadow:0 20px 60px #000b}
+.xrwe h3{margin:0 0 2px;font-size:20px}.xrwe .xs{opacity:.65;font-size:12px;margin:0 0 12px}
+.xrwe .xh{margin:16px 0 8px;font-size:12px;letter-spacing:.14em;color:#52e0ff;border-bottom:1px solid #ffffff1c;padding-bottom:4px}
+.xrwe label{display:block;font-size:12px;opacity:.8;margin:6px 0 3px}
+.xrwe input,.xrwe select{width:100%;box-sizing:border-box;background:#070c22;border:1px solid #ffffff2e;border-radius:6px;color:#fff;padding:7px 9px;font:inherit}
+.xrwe .xg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.xrwe-pk{display:flex;align-items:center;gap:10px;padding:6px 8px;border:1px solid var(--c);border-radius:8px;margin-bottom:6px;background:#ffffff08}
+.xrwe-pk img{height:34px;border-radius:4px}.xrwe-pk b{flex:1;font-weight:600;font-size:14px}
+.xrwe-dot{width:14px;height:14px;border-radius:50%;display:inline-block}
+.xrwe-st{display:flex;gap:4px;align-items:center}.xrwe-st input{width:56px;text-align:center}
+.xrwe-st button,.xrwe .xb{background:#16214f;border:1px solid #52e0ff77;color:#fff;border-radius:6px;padding:6px 11px;cursor:pointer;font:inherit}
+.xrwe .xb.ok{background:#52e0ff;color:#04101c;font-weight:700;border-color:#52e0ff}
+.xrwe .xr{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.xrwe .xc{display:flex;flex-wrap:wrap;gap:6px}.xrwe .xc label{display:flex;align-items:center;gap:5px;margin:0;background:#ffffff0d;border:1px solid #ffffff22;border-radius:14px;padding:3px 9px;opacity:1}
+.xrwe .xc input{width:auto}.xrwe .xch{background:#ffffff14;border-radius:14px;padding:3px 10px;font-size:12px}.xrwe .xch a{cursor:pointer;margin-left:6px;opacity:.8}
+.xrwe .xrow{display:flex;gap:8px}.xrwe .xrow select{flex:1}
+.sy-sec .xrwe-hint{font-size:10px;opacity:.55;font-weight:400;margin-left:8px;letter-spacing:.04em;text-transform:none}`;
+document.head.appendChild(st);
+let M=null,E=null,last=0,busy=0;
+const ni=(v,a,b)=>Math.max(a,Math.min(b,Math.floor(+v||0)));
+const rwHit=t=>{if(!t||!t.closest||!t.closest("#sdet"))return 0;if(t.closest(".sy-rw,.sy-strip,.sy-more,.sy-cw"))return 1;const s=t.closest(".sy-sec");return s?/premios|posibles cartas/i.test(s.textContent):0};
+const close=()=>{if(M){M.remove();M=null;E=null}document.removeEventListener("keydown",key,true)};
+const key=e=>{if(e.key=="Escape"){e.stopPropagation();close()}};
+function open(){
+ if(!U||!U.admin||M)return;const id=ST.sel,n=STY&&STY.nodes[id];if(!n)return;const r=n.rw||{};
+ E={id,gold:r.gold||0,xp:r.xp||0,cm:r.cm||"none",cats:(r.cats||[]).slice(),cid:+r.cid||0,cl:(r.cl||[]).map(Number).filter(i=>CB[i]),all:!!r.all,packs:{...(r.packs||{})},q:""};
+ M=document.createElement("div");M.className="xrwe-bg";document.body.appendChild(M);
+ M.addEventListener("click",onClick);M.addEventListener("input",onInput);M.addEventListener("change",onInput);
+ document.addEventListener("keydown",key,true);paint()}
+const poolN=()=>{try{return poolIds({diff:STY.nodes[E.id].diff,rw:{cm:"rand",cats:E.cats}}).length}catch(_){return 0}};
+function paint(){
+ const n=STY.nodes[E.id],sc=M.firstElementChild?M.firstElementChild.scrollTop:0;
+ const packs=Object.keys(PKI).map(k=>`<div class="xrwe-pk" style="--c:${PKI[k][1]}">${PKIMG[k]?`<img src="${PKIMG[k]}" alt="">`:`<i class="xrwe-dot" style="background:${PKI[k][1]}"></i>`}<b>${esc(PKI[k][0])}</b><div class="xrwe-st"><button type="button" data-a="pm" data-k="${k}" data-d="-1">−</button><input type="number" min="0" max="20" data-pk="${k}" value="${ni(E.packs[k],0,20)}"><button type="button" data-a="pm" data-k="${k}" data-d="1">+</button></div></div>`).join("");
+ let cm="";
+ if(E.cm=="rand")cm=`<label>Categorías de donde sale la carta (sin marcar: según la dificultad del rival)</label><div class="xc">${aCats().map(c=>`<label><input type="checkbox" data-cat="${esc(c.k)}" ${E.cats.includes(c.k)?"checked":""}> ${esc(c.n||c.k)}</label>`).join("")}</div><p class="xs" id="xrwe-pool">Cartas posibles: ${poolN()}</p>`;
+ if(E.cm=="spec")cm=`<label>Carta garantizada</label><input id="xrwe-q" placeholder="Buscar carta…" value="${esc(E.q)}"><select id="xrwe-cids" style="margin-top:6px">${cardOpts(E.cid,E.q)}</select>`;
+ if(E.cm=="list")cm=`<label>Agregar carta a la lista</label><input id="xrwe-q" placeholder="Buscar carta…" value="${esc(E.q)}"><div class="xrow" style="margin-top:6px"><select id="xrwe-cids">${cardOpts(0,E.q)}</select><button type="button" class="xb" data-a="ladd">Agregar</button></div><div class="xc" style="margin-top:10px">${E.cl.map(i=>`<span class="xch">${esc(cnm(i))}<a data-a="lrm" data-id="${i}">✕</a></span>`).join("")||'<span class="xs">Aún no hay cartas en la lista.</span>'}</div><label class="xc" style="margin-top:8px"><span><input type="checkbox" data-f="all" ${E.all?"checked":""}> Entregar todas las cartas de la lista (si no, 1 al azar)</span></label>`;
+ M.innerHTML=`<div class="xrwe"><h3>Premios de ${esc(n.name)}</h3><p class="xs">Los cambios se guardan para todos los jugadores al confirmar.</p>
+<div class="xh">MONEDAS Y EXPERIENCIA</div><div class="xg"><div><label>Monedas</label><input type="number" min="0" data-f="gold" value="${E.gold}"></div><div><label>Experiencia (XP)</label><input type="number" min="0" data-f="xp" value="${E.xp}"></div></div>
+<div class="xh">SOBRES (SOLO 1ª VICTORIA)</div>${packs}
+<div class="xh">PREMIO DE CARTA (SOLO 1ª VICTORIA)</div><select data-f="cm">${[["none","Ninguna"],["rand","Aleatoria por categorías / niveles"],["list","Aleatoria de una lista de cartas"],["spec","Una carta específica"]].map(o=>`<option value="${o[0]}" ${o[0]==E.cm?"selected":""}>${o[1]}</option>`).join("")}</select>${cm}
+<div class="xr"><button type="button" class="xb" data-a="cancel">Cancelar</button><button type="button" class="xb ok" data-a="ok">Confirmar</button></div></div>`;
+ M.firstElementChild.scrollTop=sc}
+function onClick(e){const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a;
+ if(a=="cancel")close();
+ else if(a=="ok")save();
+ else if(a=="pm"){const k=b.dataset.k,v=ni((+E.packs[k]||0)+(+b.dataset.d),0,20);E.packs[k]=v;M.querySelector(`[data-pk="${k}"]`).value=v}
+ else if(a=="ladd"){const v=+(M.querySelector("#xrwe-cids")||{}).value;if(v&&CB[v]&&!E.cl.includes(v)){E.cl.push(v);paint()}}
+ else if(a=="lrm"){E.cl=E.cl.filter(i=>i!=+b.dataset.id);paint()}}
+function onInput(e){const t=e.target;
+ if(t.dataset.pk){E.packs[t.dataset.pk]=ni(t.value,0,20)}
+ else if(t.dataset.f=="gold"||t.dataset.f=="xp")E[t.dataset.f]=Math.max(0,Math.floor(+t.value||0));
+ else if(t.dataset.f=="all")E.all=t.checked;
+ else if(t.dataset.f=="cm"&&e.type=="change"){E.cm=t.value;paint()}
+ else if(t.dataset.cat){const k=t.dataset.cat;E.cats=t.checked?[...new Set([...E.cats,k])]:E.cats.filter(x=>x!=k);const p=M.querySelector("#xrwe-pool");if(p)p.textContent="Cartas posibles: "+poolN()}
+ else if(t.id=="xrwe-q"){E.q=t.value;const s=M.querySelector("#xrwe-cids");if(s)s.innerHTML=cardOpts(E.cm=="spec"?E.cid:0,E.q);if(E.cm=="spec"&&s&&s.value)E.cid=+s.value}
+ else if(t.id=="xrwe-cids"&&E.cm=="spec")E.cid=+t.value}
+async function save(){
+ if(busy||!U||!U.admin)return;const sid=STY.sid,id=E.id,n=STY.nodes[id];if(!n)return close();
+ if(E.cm=="spec"&&!CB[E.cid])return toast("Elige la carta específica o cambia el modo");
+ if(E.cm=="list"&&!E.cl.length)return toast("Agrega al menos una carta a la lista o cambia el modo");
+ const r0=clone(n.rw||{}),rw={...r0,gold:ni(E.gold,0,1e7),xp:ni(E.xp,0,1e7),cm:E.cm,cats:E.cats.slice(),cid:CB[E.cid]?+E.cid:(r0.cid||C[0][0]),cl:[...new Set(E.cl.map(Number).filter(i=>CB[i]))],all:E.cm=="list"&&!!E.all,packs:{}};
+ Object.keys(PKI).forEach(k=>rw.packs[k]=ni(E.packs[k],0,20));
+ busy=1;const ok=M.querySelector('[data-a="ok"]');if(ok){ok.disabled=true;ok.textContent="Guardando…"}
+ try{const ref=D("config","season_"+sid),sn=await ref.get();
+  if(sn.exists)await ref.update({["nodes."+id+".rw"]:rw,upd:Date.now()});
+  else{const nd=clone(STY.nodes);nd[id].rw=rw;const d=cleanSeason({...clone(STY),nodes:nd});await ref.set({num:d.num,name:d.name,desc:d.desc,end:d.end,nodes:d.nodes,upd:Date.now()});const m=cleanMeta(META);await D("config","story").set({cur:m.cur,seasons:m.seasons,cfg:m.cfg,upd:Date.now()})}
+  n.rw=rw;if(SA.drafts&&SA.drafts[sid]&&SA.drafts[sid].nodes[id])SA.drafts[sid].nodes[id].rw=clone(rw);
+  busy=0;close();toast("Premios de "+n.name+" guardados para todos los jugadores");try{syPaint()}catch(_){}}
+ catch(err){busy=0;if(ok){ok.disabled=false;ok.textContent="Confirmar"}toast("No se pudo guardar. Revisa los permisos de Firestore",6000)}}
+/* doble clic / doble toque (también sobre las cartas, que abren un zoom con el primer clic) */
+document.addEventListener("click",e=>{
+ if(M||!U||!U.admin||VW!="story")return;const now=Date.now();
+ if(rwHit(e.target)){if(now-last<450){last=0;open()}else last=now}
+ else if(last&&now-last<450&&e.target.closest&&e.target.closest("#pkfx")){last=0;try{fxClose()}catch(_){}open()}
+ else last=0},true);
+/* pista visible solo para el admin */
+{const _d=detail;detail=function(){let h=_d.apply(this,arguments);if(U&&U.admin)h=h.replace('<div class="sy-sec">Premios por ganar</div>','<div class="sy-sec">Premios por ganar<span class="xrwe-hint">doble clic para editar</span></div>');return h}}
+})();
+
+/* ---------- v38: rivales del modo Historia = GENIOS que mejoran conforme avanzas ----------
+   Nivel de genio 1-10 = mezcla de qué tan lejos está el rival en el mapa y su dificultad (+1 por temporada).
+   Todos los rivales usan la IA estratégica (planea el turno completo, escudos, cobertura, letal).
+   Para ajustar la dureza, edita solo esta tabla (un valor por nivel 1..10):                                   */
+(function(){
+const GEN={
+ ruido:[.55,.45,.35,.28,.2,.14,.09,.05,.02,0],      /* cuánto "se equivoca" al evaluar (0 = jugada perfecta) */
+ ve:[0,0,0,1,1,1,1,1,1,1],                          /* 1 = ve tu mano y planea contra ella */
+ efecto:[2,4,5,7,9,11,13,15,17,19],                 /* cartas con efecto mínimas en su mazo (máx. 20) */
+ poder:[0,0,0,2,3,4,5,6,7,8],                       /* cartas de poder mínimas en su mazo (máx. 10) */
+ lp:[0,0,0,0,0,400,800,1200,1600,2000]};            /* LP extra mínimos (se suman a 8000) */
+const gl=id=>{try{const n=STY.nodes[id],L=layers(),mx=Math.max(1,L.length-1);let d=0;L.forEach((r,i)=>{if(r.includes(id))d=i});
+ return Math.max(1,Math.min(10,Math.round(1+9*(.5*d/mx+.5*((n.diff||1)-1)/9))+Math.max(0,(STY.num||1)-1)))}catch(e){return 1}};
+const idOf=n=>{try{return Object.keys(STY.nodes).find(k=>STY.nodes[k]===n)}catch(e){return null}};
+/* mazo más fuerte y con más efectos según el nivel */
+{const _sd=storyDeck;storyDeck=function(n){const id=n&&idOf(n);if(!id)return _sd.apply(this,arguments);const g=gl(id)-1,d=n.deck||{};
+ return _sd.call(this,{...n,deck:{...d,fx:Math.max(+d.fx||0,GEN.efecto[g]),xn:Math.max(+d.xn||0,GEN.poder[g])}})}}
+/* al empezar el duelo: IA estratégica siempre, ve tu mano según nivel, sin fallos "tontos", LP extra */
+{const _ss=startStory;startStory=function(id){_ss.apply(this,arguments);const c=STORY.cur;if(!c||c.id!=id||c.practice||c.tourn||!STY.nodes[id])return;
+ const g=gl(id);c.g=g;c.smart=1;c.err=0;c.peek=GEN.ve[g-1]?1:0;
+ const lb=Math.max(+c.lpb||0,GEN.lp[g-1]);if(lb!==c.lpb&&P&&P[1]){c.lpb=lb;P[1].lp=8000+lb;const e=$("#lp1 .n");if(e)e.textContent=8000+lb}
+ try{log("Rival genio · nivel "+g+" de 10"+(c.peek?" · ve tu mano":""))}catch(_){}}}
+/* en cada turno del rival: sus pesos de evaluación se afinan con el nivel (más defensa, más ofensiva, menos ruido) */
+{const C0={...NPCAI.cfg},_n=npcSmartTurn;npcSmartTurn=function(){const c=STORY.cur,g=c&&c.g&&!c.tourn&&!c.practice?c.g:0;Object.assign(NPCAI.cfg,C0);
+ if(g){const j=GEN.ruido[g-1],r=()=>1+(Math.random()*2-1)*j,k=NPCAI.cfg;k.safe=C0.safe*(.85+.05*g)*r();k.off=C0.off*(.9+.08*g)*r();k.fld=C0.fld*r();k.hnd=C0.hnd*r();k.unseen=Math.min(1.2,C0.unseen*(.8+.05*g))}
+ return _n.apply(this,arguments)}}
+})();
 </script>
 </body></html>
