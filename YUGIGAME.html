@@ -3728,7 +3728,7 @@ const _sc=setUser;setUser=function(uid,d){_sc.apply(this,arguments);if(U&&d&&d.c
   if(did)toast("🏆 +3 victorias agregadas a Areli Ríos (temporada "+sea.replace("_","-")+")"+(rkOk?"":" · ojo: no se pudo actualizar el ranking"),9000)}catch(e){console.error(e)}})()}}
 
 /* ===== v39.4 · Ronda 7 (primera individual): ningún usuario contra otro usuario · el administrador elige los cruces y los libera cuando quiera ===== */
-function trn7Pairs(S,P,st){const ok=new Set(S),a=st&&st.p7;
+function trn7Pairs(S,P,st){const ok=new Set(S);let a=st&&st.p7;if(Array.isArray(a)&&a.length==36&&typeof a[0]=="string"){const q=[];for(let i=0;i<36;i+=2)q.push([a[i],a[i+1]]);a=q}
  if(Array.isArray(a)&&a.length==18){const u=new Set();let good=true;a.forEach(x=>{if(!Array.isArray(x)||x.length!=2||!ok.has(x[0])||!ok.has(x[1])||x[0]==x[1]||u.has(x[0])||u.has(x[1]))good=false;else{u.add(x[0]);u.add(x[1])}});if(good&&u.size==36)return a.map(x=>[x[0],x[1]])}
  const hu=k=>!!(P[k]&&P[k].uid),pr=[];for(let i=0;i<18;i++)pr.push([S[i],S[35-i]]);
  for(const q of pr){if(hu(q[0])&&hu(q[1])){const o=pr.find(z=>z!==q&&!hu(z[0])&&!hu(z[1]));if(o){const t=q[1];q[1]=o[0];o[0]=t}}}
@@ -3748,7 +3748,7 @@ function trn7Panel(){if(!(U&&U.admin)||!TRN.st)return"";const st=TRN.st,rd=st.rd
  <p class="mut" style="margin:8px 0 0">Estado: <b>${rel?"publicados (los jugadores ya los ven)":"ocultos para los jugadores"}</b>${Array.isArray(st.p7)?" · cruces guardados":" · cruces automáticos"}${bad?` · <span style="color:#ff9a9a">${bad} duelo(s) usuario vs usuario: corrígelos para guardar</span>`:""}${dirty&&!bad?" · hay cambios sin guardar":""}</p></section>`}
 {const _a=trnAdm;trnAdm=function(){return _a.apply(this,arguments)+trn7Panel()}}
 document.addEventListener("change",e=>{const t=e.target;if(!t||!t.dataset||t.dataset.p7==null||!TRN.p7d)return;const[i,j]=t.dataset.p7.split(".").map(Number),v=t.value,d=TRN.p7d.map(x=>x.slice()),old=d[i][j];let li=-1,lj=-1;d.forEach((x,a)=>x.forEach((k,b)=>{if(k==v&&!(a==i&&b==j)){li=a;lj=b}}));if(li>=0)d[li][lj]=old;d[i][j]=v;TRN.p7d=d;render()});
-Object.assign(ACT,{async p7save(){if(!U||!U.admin||!db||!TRN.p7d)return;try{await D("torneo","s1").update({p7:TRN.p7d});TRN.p7d=null;toast("💾 Cruces de la Ronda 7 guardados (siguen ocultos)")}catch(e){console.error(e);toast("No se pudo guardar")}},
+Object.assign(ACT,{async p7save(){if(!U||!U.admin||!db||!TRN.p7d)return;try{await D("torneo","s1").update({p7:TRN.p7d.flat()});TRN.p7d=null;toast("💾 Cruces de la Ronda 7 guardados (siguen ocultos)")}catch(e){console.error(e);toast("No se pudo guardar")}},
  async p7auto(){if(!U||!U.admin||!db)return;if(!confirm("¿Quitar tus cruces y volver a los automáticos?"))return;try{await D("torneo","s1").update({p7:FV.delete()});TRN.p7d=null;toast("Cruces automáticos")}catch(e){toast("No se pudo")}},
  async p7rel(b){if(!U||!U.admin||!db)return;const v=b.dataset.v=="1";if(v&&!confirm("¿Liberar los cruces de la Ronda 7? Todos los jugadores los verán."))return;try{await D("torneo","s1").update({p7rel:v});toast(v?"🔓 Cruces liberados":"🔒 Cruces ocultos de nuevo")}catch(e){toast("No se pudo")}}});
 
@@ -3767,7 +3767,7 @@ Object.assign(ACT,{async tsimr(){if(!U||!U.admin)return;const E=TRN.E;if(!E)retu
 async function k4swap(ka,kb){const E=TRN.E,st=TRN.st||{};if(!E||!E.r7||!U||!U.admin||(st.rd||0)>7)return;const pr=E.r7.map(m=>[m.a,m.b]);let a=null,b=null;pr.forEach((x,i)=>x.forEach((k,j)=>{if(k==ka)a=[i,j];if(k==kb)b=[i,j]}));if(!a||!b||(a[0]==b[0]))return;
  pr[a[0]][a[1]]=kb;pr[b[0]][b[1]]=ka;if(pr.some(x=>E.P[x[0]].uid&&E.P[x[1]].uid))return toast("⚠ No se permite usuario contra usuario en esta ronda",4500);
  if(Object.keys(TRN.res||{}).some(id=>id.startsWith("3.7."))&&!confirm("Ya hay resultados de la Ronda 7. Al mover jugadores esos duelos cambian y sus resultados ya no cuentan. ¿Continuar?"))return;
- try{if(TRN.test){toast("En modo de prueba no se editan los cruces");return}await D("torneo","s1").update({p7:pr});toast("↔ "+TN.N[E.P[ka].ni][2]+" "+E.P[ka].name+" ⇄ "+TN.N[E.P[kb].ni][2]+" "+E.P[kb].name)}catch(e){console.error(e);toast("No se pudo guardar el cambio")}}
+ try{if(TRN.test){toast("En modo de prueba no se editan los cruces");return}await D("torneo","s1").update({p7:pr.flat()});toast("↔ "+TN.N[E.P[ka].ni][2]+" "+E.P[ka].name+" ⇄ "+TN.N[E.P[kb].ni][2]+" "+E.P[kb].name)}catch(e){console.error(e);toast("No se pudo guardar el cambio")}}
 {let tm=0,src=null,dr=null,sx=0,sy=0,lx=0,ly=0,raf=0,last=0;
  const col1=el=>el&&el.closest&&el.closest(".k4m[data-r7]"),slotAt=(x,y)=>{const e=document.elementFromPoint(x,y);const p=e&&e.closest?e.closest(".k4p[data-k]"):null;return p&&col1(p)?p:null};
  const clean=()=>{clearTimeout(tm);tm=0;cancelAnimationFrame(raf);raf=0;if(dr){dr.g.remove();document.querySelectorAll(".k4drag,.k4over").forEach(x=>x.classList.remove("k4drag","k4over"))}dr=null;src=null;document.body.style.userSelect=""};
