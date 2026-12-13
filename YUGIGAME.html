@@ -677,7 +677,7 @@ function setUser(uid,d){U={uid,name:d.name,nk:d.nk,admin:d.nk===ADMIN_NK,stats:d
 function logout(){if(U)D("presence",U.uid).set({name:U.name,st:"off",ts:FV.serverTimestamp(),lc:Date.now()}).catch(()=>{});stopNet();try{localStorage.removeItem("duelo_ses")}catch(e){}U=null;AU={tab:"login",err:"",busy:0};showApp("auth")}
 /* ---- red: presencia, retos, cartas ---- */
 function stopNet(){UN.forEach(f=>{try{f()}catch(e){}});UN=[];UT.forEach(clearInterval);UT=[];INC=[];OUT=null;showInc()}
-function beat(st){if(!U||!db)return;if(st)U.st=st;D("presence",U.uid).set({name:U.name,st:U.st,ts:FV.serverTimestamp(),lc:Date.now(),dnd:dndOn(),mid:(ON.on&&!ON.spec&&ON.mid&&(ON.role=="a"||ON.role=="b"))?ON.mid:""}).catch(()=>{})}
+function beat(st){if(!U||!db)return;if(st)U.st=st;if(U.st=="duel"&&!ON.on)U.st="lobby";D("presence",U.uid).set({name:U.name,st:U.st,ts:FV.serverTimestamp(),lc:Date.now(),dnd:dndOn(),mid:(ON.on&&!ON.spec&&ON.mid&&(ON.role=="a"||ON.role=="b"))?ON.mid:""}).catch(()=>{})}
 function startNet(){stopNet();beat("lobby");watchNotifs();UT.push(setInterval(()=>beat(),75000));UT.push(setInterval(()=>{if((VW=="lobby"||VW=="online")&&app.style.display!="none")renderList()},20000));UT.push(setInterval(()=>presSync(),15000));UT.push(setInterval(()=>soSync(),600000));setTimeout(()=>soSync(),1500);setTimeout(()=>presSync(),400);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)beat();presSync()});
 catListen();
@@ -5615,7 +5615,7 @@ function recStep(t){recLast=t;const e=document.querySelector("#gvrec .st");if(e)
 function recFail(){const e=document.querySelector("#gvrec .c");if(!e)return;
  e.innerHTML='⚠️ No se pudo reconectar automáticamente<small>Paso en el que se quedó: '+recLast+'</small><div style="margin-top:16px;display:flex;gap:10px;justify-content:center"><button id="gvr1" '+btn+'>Reintentar</button><button id="gvr2" '+btn+'>Ir al lobby</button></div>';
  document.getElementById("gvr1").onclick=()=>{try{const o=window.gvLastRec;if(o)sessionStorage.setItem(REC_KEY,JSON.stringify({...o,ts:Date.now()}))}catch(x){}location.reload()};
- document.getElementById("gvr2").onclick=()=>recUI(false)}
+ document.getElementById("gvr2").onclick=()=>{recUI(false);try{if(ON.on)exitOnline();else if(U)beat("lobby")}catch(x){}}}
 function replayDone(){const t0=Date.now();const iv=setInterval(()=>{if((!G.fast&&Date.now()-t0>300)||Date.now()-t0>75000){clearInterval(iv);recUI(false)}},150)}
 function autoRecover(why,bc){if(!inMatch()||ON.spec)return false;const mid=ON.mid,trio=!!(ON.trio||G.n3);
  if(ON.recovering)return true;
@@ -5628,6 +5628,7 @@ function autoRecover(why,bc){if(!inMatch()||ON.spec)return false;const mid=ON.mi
  return true}
 async function findActive(){const now=Date.now(),bt=x=>Math.max(x.beat_a||0,x.beat_b||0,x.beat_0||0,x.beat_1||0,x.beat_2||0);
  const L=[];for(const f of ["a","b"]){const q=await Co("matches").where(f,"==",U.uid).where("status","==","playing").get();q.docs.forEach(d=>L.push({id:d.id,...d.data()}))}
+ L.filter(x=>!x.trio&&now-bt(x)>1800000).forEach(x=>D("matches",x.id).update({status:"abandoned"}).catch(()=>{}));
  const m1=L.filter(x=>!x.trio&&x.decks&&now-bt(x)<600000).sort((a,b)=>bt(b)-bt(a))[0];if(m1)return{mid:m1.id,trio:false};
  const rs=await Co("rooms").where("mem","array-contains",U.uid).get();
  const rooms=rs.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.status==="playing"&&x.mid).sort((a,b)=>(b.startedAt||0)-(a.startedAt||0)).slice(0,3);
@@ -5677,6 +5678,8 @@ window.gvStart3=async function(r){let mv=null;
  try{const ms=await D("matches",r.mid).collection("moves").orderBy("n").get();mv=ms.docs.map(d=>d.data());for(let i=0;i<mv.length;i++)if(mv[i].n!==i){mv=null;break}}catch(e){mv=null}
  if(ON.on)return;if(mv&&mv.length)startOnline3(r,mv);else startOnline3(r)};
 if(recGet())recUI(true);
+/* presencia: si la página no está en un duelo, nunca quedar marcado «En duelo» */
+setInterval(()=>{try{if(U&&db&&!ON.on&&U.st==="duel")beat("lobby")}catch(e){}},15000);
 
 /* ---------- 7) reanudar / resincronizar también repite las invocaciones de Exodia ---------- */
 {const _a=rxApply0;rxApply0=async function(m){if(m&&m.t=="exo"){G.busy=1;await exoSummon(1,m.s,m.i);if(!G.over)await spend();return}return _a.apply(this,arguments)}}
