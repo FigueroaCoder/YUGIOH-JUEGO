@@ -2738,8 +2738,8 @@ function trnEngine(st){if(!TN.G0)TN.G0=TN.G.map(a=>a.slice());{const GD=tnGrDec(
    const sk=k=>[E.pp2[k]||0,E.pp1[k]||0,P[k].lv,hs("s"+k)],cmpS=(a,b)=>{const x=sk(a),y=sk(b);for(let i=0;i<4;i++)if(x[i]!=y[i])return y[i]-x[i];return 0};
    const S=E.q2.flatMap(n=>[0,1,2,3,4,5].map(s=>n+":"+s)).sort(cmpS);E.s36=S;const ix={};S.forEach((k,i)=>ix[k]=i);const byS=(a,b)=>ix[a]-ix[b];E.ix=ix;
    if(rd>=7){E.r7=[];for(const pr of trn7Pairs(S,P,st))E.r7.push(mk(7,3,pr[0],pr[1],"E36"));
-    if(rd>=8){const W=E.r7.map(m=>m.w).sort(byS);E.r8=[];for(let i=0;i<9;i++)E.r8.push(mk(8,3,W[i],W[17-i],"E18"));
-     if(rd>=9){const W9=E.r8.map(m=>m.w).sort(byS);E.tri=[[0,5,6],[1,4,7],[2,3,8]].map(x=>x.map(i=>W9[i]));
+    if(rd>=8){E.r8=[];for(let i=0;i<9;i++)E.r8.push(mk(8,3,E.r7[2*i].w,E.r7[2*i+1].w,"E18"));
+     if(rd>=9){E.tri=[0,1,2].map(j=>[0,1,2].map(i=>E.r8[3*j+i].w));
       /* partida de 3: cada jugador real juega un duelo de 3 contra los otros dos; avanzan 2 de 3 */
       const mk3=(r,mem,i)=>{const m={id:"3."+r+".tri"+i,r,ph:3,tag:"TRI",mem,a:mem[0],b:mem[1],c:mem[2]},closed=rd>r,sc={};let pend=false;
        mem.forEach(k=>{const p=ef(k,r);if(p.uid){const e=res[m.id+"_"+p.uid];if(e&&(cl[r]==null||e.ts<=cl[r]))sc[k]=4-(+e.p||(e.w?1:3));else if(closed)sc[k]=-1;else pend=true}else sc[k]=1.2+(p.lv-7)*.18+(rlSeed(SIMSALT+"tri|"+m.id+"|"+k)()-.5)*1.6});
@@ -2753,7 +2753,7 @@ function trnEngine(st){if(!TN.G0)TN.G0=TN.G.map(a=>a.slice());{const GD=tnGrDec(
         if(rd>=15){E.sf=[mk(15,5,T[0],T[3],"S"),mk(15,5,T[1],T[2],"S")];
          if(rd>=16){const lo=m=>m.w==m.a?m.b:m.a,w1=E.sf[0].w,w2=E.sf[1].w;E.fi={f:mk(16,5,w1,w2,"F"),t3:mk(16,5,lo(E.sf[0]),lo(E.sf[1]),"3")};
           if(rd>16&&E.fi.f.w){E.champ=E.fi.f.w;E.second=lo(E.fi.f);E.third=E.fi.t3.w;E.fourth=lo(E.fi.t3)}}}}}}}}}}
- return trn7Hide(E,st)}
+ return trn7Hide(trnPv(E),st)}
 
 /* ===== MODO TORNEO · pantalla, inscripción, duelos y administración ===== */
 HM_TAB.trn="trn";
@@ -3485,7 +3485,7 @@ function trnElList(){const E=TRN.E;if(!E.s36)return`<section class="pn"><h3 styl
  h+=sec("Semifinales",E.sf);if(E.fi)h+=sec("Final",[E.fi.f])+sec("Tercer lugar",[E.fi.t3]);return h}
 function trnBrk(E){
  const CW=196,GP=46,SL=62,T0=40,MH=50,X=i=>i*(CW+GP);
- let c1=E.r7?E.r7.slice():null,c2=E.r8?E.r8.slice():null;const c3=E.triM||null;
+ let c1=E.r7?E.r7.slice():null,c2=E.r8?E.r8.slice():null;const c3=E.triM||null,pv8=!c2&&E.pv8?E.pv8:null,pv9=!c3&&E.pv9?E.pv9:null;
  if(c2&&E.tri){const key=m=>{const j=E.tri.findIndex(t=>t.includes(m.w));return j*3+E.tri[j].indexOf(m.w)};c2.sort((a,b)=>key(a)-key(b))}
  if(c1&&c2){const o=[];c2.forEach(m=>[m.a,m.b].forEach(k=>{const f=c1.find(x=>x.w==k);if(f&&!o.includes(f))o.push(f)}));c1.forEach(x=>{if(!o.includes(x))o.push(x)});c1=o}
  const cy1=Array.from({length:18},(_,i)=>T0+i*SL+MH/2),cy2=Array.from({length:9},(_,i)=>(cy1[2*i]+cy1[2*i+1])/2),cy3=[0,1,2].map(j=>cy2[3*j+1]),mid=(cy3[0]+cy3[2])/2,Hh=T0+18*SL+4;
@@ -3499,8 +3499,8 @@ function trnBrk(E){
   return`<div class="k4m ${inv(m)?"me":""} ${imx(m)?"mxm":""}" style="left:${x}px;top:${cy-MH/2}px;width:${CW}px">${ttl?`<em>${ttl}</em>`:""}${slot(a,la,d?(m.w==a?"w":"l"):"")}${slot(b,lb,d?(m.w==b?"w":"l"):"")}${m&&m.id&&U&&U.admin?`<button class="k4fx" data-act="tfix" data-id="${esc(m.id)}" title="Corregir o simular este duelo">⚙</button>`:""}</div>`};
  const cards=[];
  for(let i=0;i<18;i++)cards.push(mcard(X(0),cy1[i],c1?c1[i]:null).replace('class="k4m ','data-r7="'+i+'" class="k4m '));
- for(let i=0;i<9;i++)cards.push(mcard(X(1),cy2[i],c2?c2[i]:null));
- for(let j=0;j<3;j++){const m=c3?c3[j]:null,rows=m?(m.rank||m.mem):[null,null,null];
+ for(let i=0;i<9;i++)cards.push(mcard(X(1),cy2[i],c2?c2[i]:(pv8?{a:pv8[i][0],b:pv8[i][1],w:null}:null)));
+ for(let j=0;j<3;j++){const m=c3?c3[j]:null,rows=m?(m.rank||m.mem):(pv9?pv9[j]:[null,null,null]);
   cards.push(`<div class="k4m ${m&&m.mem.some(k=>E.P[k].uid&&U&&E.P[k].uid==U.uid)?"me":""}" style="left:${X(2)}px;top:${cy3[j]-38}px;width:${CW}px"><em>Tríada ${j+1} · pasan 2</em>${rows.map((k,i)=>slot(k,"Por definir",m&&m.rank?(i<2?"w":"l"):"")).join("")}${m&&U&&U.admin?`<button class="k4fx" data-act="tfix" data-id="${esc(m.id)}" title="Corregir o simular esta partida de 3">⚙</button>`:""}</div>`)}
  const lr=E.lg?E.lg.map(x=>({k:x.k,t:x.pts})):E.fin?E.fin.map(k=>({k,t:null})):null;
  cards.push(`<div class="k4m k4g" style="left:${X(3)}px;top:${ltop}px;width:${CW}px;height:${LH}px"><em>Liga · pasan 4</em>${[0,1,2,3,4,5].map(i=>{const r=lr&&lr[i];if(!r)return`<div class="k4p tbd ${i==4?"cut":""}"><b>${i+1}</b><span class="k4n">Por definir</span></div>`;const p=E.P[r.k];return`<div class="k4p ${i==4?"cut":""} ${E.rd>14&&i<4?"q":""} ${TRN.hk==r.k?"hl":""} ${p.ni==E.MX?"mxp":""} ${p.uid&&U&&p.uid==U.uid?"mep":""}" data-act="tbh" data-k="${r.k}"><b>${i+1}</b><span class="k4n">${tnP(r.k)}</span><span>${r.t==null?"":r.t}</span></div>`}).join("")}</div>`);
@@ -3733,7 +3733,7 @@ function trn7Pairs(S,P,st){const ok=new Set(S);let a=st&&st.p7;if(Array.isArray(
  const hu=k=>!!(P[k]&&P[k].uid),pr=[];for(let i=0;i<18;i++)pr.push([S[i],S[35-i]]);
  for(const q of pr){if(hu(q[0])&&hu(q[1])){const o=pr.find(z=>z!==q&&!hu(z[0])&&!hu(z[1]));if(o){const t=q[1];q[1]=o[0];o[0]=t}}}
  return pr}
-function trn7Hide(E,st){try{if(E&&E.r7&&E.rd==7&&!st.p7rel&&!st.__t&&!(typeof U!="undefined"&&U&&U.admin)){E.hid7=1;E.r7=null;E.M=E.M.filter(m=>m.r!=7);E.BR[7]=[]}}catch(e){console.error(e)}return E}
+function trn7Hide(E,st){try{if(E&&E.r7&&E.rd==7&&!st.p7rel&&!st.__t&&!(typeof U!="undefined"&&U&&U.admin)){E.hid7=1;E.pv8=null;E.pv9=null;E.r7=null;E.M=E.M.filter(m=>m.r!=7);E.BR[7]=[]}}catch(e){console.error(e)}return E}
 {const _b=trnBanner;trnBanner=function(){let h=_b.apply(this,arguments);try{const E=TRN.E;if(E&&E.hid7)h+='<section class="pn" style="border-color:#ffd86b88"><h3 style="margin:0">⏳ Ronda 7 · Eliminación individual</h3><p class="mut" style="margin:6px 0 0">Los emparejamientos de esta ronda se publicarán muy pronto. Te avisaremos en cuanto estén listos.</p></section>'}catch(e){}return h}}
 function trn7Panel(){if(!(U&&U.admin)||!TRN.st)return"";const st=TRN.st,rd=st.rd||0;if(rd<1)return"";
  let E;try{E=trnEngine({...st,rd:7,res:TRN.res})}catch(e){return""}
@@ -3781,6 +3781,36 @@ async function k4swap(ka,kb){const E=TRN.E,st=TRN.st||{};if(!E||!E.r7||!U||!U.ad
  document.addEventListener("pointerup",up);document.addEventListener("pointercancel",()=>{if(dr)last=Date.now();clean()});
  document.addEventListener("click",e=>{if(Date.now()-last<450){e.stopPropagation();e.preventDefault()}},true);
  document.addEventListener("contextmenu",e=>{if(dr||(src&&col1(src)))e.preventDefault()})}
+
+/* ===== v39.4 · Auditoría (solo admin): quién ya jugó desde la Ronda 7 y qué premios ya reclamó ===== */
+function trn7AudPanel(){if(!(U&&U.admin)||!TRN.st||(TRN.st.rd||0)<1)return"";const A=TRN.aud;
+ let body="";
+ if(A){const rows=A.rows;body=A.err?`<p style="color:#ff9a9a">No se pudieron leer los premios reclamados (${esc(A.err)}). Abajo solo salen los duelos jugados.</p>`:"";
+  body+=rows.length?`<table class="tt" style="margin:8px 0"><tr><th>Usuario</th><th>Duelos jugados (Ronda 7+)</th><th>Premios del torneo ya reclamados</th></tr>${rows.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>${r.res.map(x=>`Ronda ${x.r}: ${x.p?x.p+".º lugar":x.w?"🏆 ganó":"derrota"} <small class="mut">· ${x.ok?"cruce vigente":"⚠ ya no existe (cruces reacomodados): tendrá que volver a jugar"}</small>`).join("<br>")||"—"}</td><td>${r.cl.length?r.cl.map(c=>`${esc(c.t)} <small class="mut">(${fmtDT(c.ts)})</small>`).join("<br>"):"ninguno"}</td></tr>`).join("")}</table><p class="mut" style="margin:6px 0 0">Cada premio del torneo solo se puede reclamar <b>una vez por usuario</b> (se registra por premio, no por partida). Aunque jueguen de nuevo y vuelvan a ganar, el sistema les dirá «Ya reclamaste este premio» y no recibirán monedas otra vez.</p>`:`<p class="mut">Ningún usuario real ha jugado todavía un duelo de la Ronda 7 en adelante, ni ha reclamado premios de esa etapa.</p>`}
+ return`<section class="pn" style="border-color:#ffd86b88"><h3 style="margin-top:0">🔎 Administrador · auditoría de duelos y premios</h3><p class="mut" style="margin-top:0">Revisa qué usuarios reales ya jugaron desde la Ronda 7 y si ya cobraron premios (como «Superas la ronda de 36»).</p><div class="tb"><button class="go" data-act="t7aud">🔎 Revisar ahora</button></div>${body}</section>`}
+{const _a=trnAdm;trnAdm=function(){return _a.apply(this,arguments)+trn7AudPanel()}}
+Object.assign(ACT,{async t7aud(){if(!U||!U.admin||!db)return;const st=TRN.st||{},real=Object.values(st.real||{}),nm=uid=>{const r=real.find(x=>x.uid==uid);return r?r.name:("usuario "+String(uid).slice(0,6))};let claims={},err="";
+ try{const q=await D("torneo","s1").collection("claims").get();q.docs.forEach(d=>claims[d.id]=d.data())}catch(e){err=e&&e.code||"sin permiso"}
+ const E=TRN.E,by={},ensure=u=>by[u]=by[u]||{uid:u,name:nm(u),res:[],cl:[]};
+ Object.entries(TRN.res||{}).forEach(([id,v])=>{const mid=id.slice(0,id.lastIndexOf("_")),uid=id.slice(id.lastIndexOf("_")+1),r=+mid.split(".")[1];if(!(r>=7))return;ensure(uid).res.push({r,w:v.w,p:v.p,ok:!!(E&&E.M.some(m=>m.id==mid))})});
+ const names={r8:"Superas la ronda de 36 (top 18)",r9:"Superas la ronda de 18 (top 9)",fin:"Finalista (top 6)",top4:"Top 4 de la liga",sf:"Gran final",p3:"Tercer lugar",p2:"Subcampeón",p1:"Campeón"};
+ Object.entries(claims).forEach(([uid,c])=>{Object.keys(names).forEach(k=>{if(c&&c[k])ensure(uid).cl.push({t:names[k],ts:c[k]})})});
+ TRN.aud={err,rows:Object.values(by).sort((a,b)=>a.name.localeCompare(b.name))};render();toast("Auditoría actualizada")}});
+
+/* ===== v39.4 · «Iniciar ronda» (admin) + preacomodo de los que van pasando ===== */
+function trnPv(E){try{if(E.r7&&!E.r8)E.pv8=Array.from({length:9},(_,i)=>[E.r7[2*i].w,E.r7[2*i+1].w]);if(E.r8&&!E.tri)E.pv9=[0,1,2].map(j=>[0,1,2].map(i=>E.r8[3*j+i].w))}catch(e){}return E}
+function trnGo(r){const st=TRN.st||{};return r<7||!!st.__t||!!TRN.test||!!(st.go&&st.go[r])}
+{const st=document.createElement("style");st.textContent="body.gv-nogo [data-act=\"tplay\"]{opacity:.45;filter:grayscale(.7)}";document.head.appendChild(st)}
+function trnGoSync(){try{const E=TRN.E,st=TRN.st;const off=!!(E&&st&&E.rd>=7&&E.rd<=TNMAX&&!E.hid7&&!trnGo(E.rd));document.body.classList.toggle("gv-nogo",off);
+ const key=E&&st?E.rd+":"+(trnGo(E.rd)?1:0):"";if(TRN._gk&&TRN._gk!==key&&E&&E.rd>=7&&trnGo(E.rd)&&TRN._gk.split(":")[0]==String(E.rd)&&!(U&&U.admin))toast("🏁 ¡La ronda "+E.rd+" ya inició! Ya puedes jugar tu duelo",7000);TRN._gk=key}catch(e){}}
+{const _r=trnRe;trnRe=function(){const x=_r.apply(this,arguments);trnGoSync();return x}}
+{const _tp=trnPlay;trnPlay=function(mid){try{const m=TRN.E&&TRN.E.M.find(x=>x.id==mid);if(m&&m.r>=7&&!trnGo(m.r))return toast("⏳ La ronda "+m.r+" todavía no inicia. Espera a que el administrador la active.",5000)}catch(e){}return _tp.apply(this,arguments)}}
+{const _b=trnBanner;trnBanner=function(){let h=_b.apply(this,arguments);try{const E=TRN.E;if(E&&!E.hid7&&E.rd>=7&&E.rd<=TNMAX&&!trnGo(E.rd)&&!(U&&U.admin))h+='<section class="pn" style="border-color:#ffd86b88"><h3 style="margin:0">⏳ Ronda '+E.rd+' preparada</h3><p class="mut" style="margin:6px 0 0">Ya puedes ver tus cruces, pero los duelos se habilitan cuando el administrador inicie la ronda.</p></section>'}catch(e){}return h}}
+{const _e=trnEl;trnEl=function(){let h=_e.apply(this,arguments);try{if(U&&U.admin){const E=TRN.E;if(E&&E.rd>=7&&E.rd<=TNMAX){const on=trnGo(E.rd);
+ h=`<section class="pn" style="border-color:#7dff9c88"><h3 style="margin-top:0">🏁 Administrador · Ronda ${E.rd}</h3><p class="mut" style="margin:0 0 8px">${on?"✅ La ronda está <b>iniciada</b>: los jugadores ya pueden jugar su duelo.":"⏸ La ronda <b>no ha iniciado</b>: los jugadores solo ven sus cruces"+(E.rd==7&&!(TRN.st||{}).p7rel?" (y por ahora ni eso: siguen ocultos)":"")+". Al iniciarla se liberan los cruces y se habilitan los duelos para todos."}</p><div class="tb"><button class="${on?"":"go"}" data-act="tgo">${on?"⏸ Detener la ronda "+E.rd:"▶ INICIAR RONDA "+E.rd}</button></div><p class="mut" style="margin:8px 0 0;font-size:14px">Mientras tanto, los que van ganando ya aparecen acomodados en la ronda siguiente, pero no podrán jugarla hasta que tú la inicies.</p></section>`+h}}}catch(e){console.error(e)}return h}}
+Object.assign(ACT,{async tgo(){if(!U||!U.admin||!db)return;const E=TRN.E;if(!E||E.rd<7||E.rd>TNMAX)return;const r=E.rd,on=!trnGo(r);
+ if(on&&!confirm("¿Iniciar la ronda "+r+"?\nSe liberan los cruces y todos los jugadores podrán jugar su duelo."))return;if(!on&&!confirm("¿Detener la ronda "+r+"?\nLos jugadores dejarán de poder iniciar duelos nuevos."))return;
+ const u={["go."+r]:on};if(r==7&&on)u.p7rel=true;try{await D("torneo","s1").update(u);toast(on?"🏁 Ronda "+r+" iniciada":"⏸ Ronda "+r+" detenida")}catch(e){console.error(e);toast("No se pudo cambiar el estado de la ronda")}}});
 
 /* ===== v12: fecha límite por ronda + avisos del torneo ===== */
 function trnEffSt(st){st=trnP1(st);if(!st||!st.hrs||!st.dl||!(st.rd>=1))return st;const ms=st.hrs*36e5,n=Date.now();let rd=st.rd,dl=st.dl;const cl=Object.assign({},st.cl);while(rd<=TNMAX&&n>dl){cl[rd]=dl;rd++;dl+=ms}return Object.assign({},st,{rd,cl,dl})}
