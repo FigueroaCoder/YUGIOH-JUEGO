@@ -673,7 +673,7 @@ async function doReg(name,pass){name=name.trim().replace(/\s+/g," ");const nk=nk
 for(let t=0;t<6;t++){const uid=rid(6),salt=rid(12);try{await db.runTransaction(async tx=>{const nr=D("names",nk),ur=D("users",uid);if((await tx.get(nr)).exists)throw"NAME";if((await tx.get(ur)).exists)throw"ID";tx.set(nr,{uid});tx.set(ur,{name,nk,stats:{played:0,wins:0,losses:0},history:[],createdAt:FV.serverTimestamp(),...(nk===ADMIN_NK?{}:{status:"pending"})});tx.set(D("creds",uid),{salt,hash:hx(salt+pass),toks:[]})});if(nk!==ADMIN_NK){AU.tab="login";AU.msg="✅ Solicitud enviada. El administrador debe aprobar tu cuenta antes de que puedas entrar. Vuelve a intentarlo más tarde.";return}await mkSession(uid);const u=await D("users",uid).get();return setUser(uid,u.data())}catch(e){if(e==="NAME")throw"Ese nombre ya está en uso";if(e!=="ID")throw"No se pudo crear el usuario. Revisa tu conexión y las reglas de Firestore."}}throw"No se pudo generar un ID, intenta de nuevo"}
 async function doRename(name){name=name.trim().replace(/\s+/g," ");const nk=nkey(name);if(name.length<3)throw"El nombre debe tener al menos 3 caracteres";if(nk==U.nk){if(name!=U.name){await D("users",U.uid).update({name});U.name=name;beat()}return}
 await db.runTransaction(async tx=>{const nr=D("names",nk),r=await tx.get(nr);if(r.exists&&r.data().uid!=U.uid)throw"NAME";tx.set(nr,{uid:U.uid});tx.delete(D("names",U.nk));tx.update(D("users",U.uid),{name,nk})}).catch(e=>{throw e==="NAME"?"Ese nombre ya está en uso":"No se pudo cambiar el nombre"});U.name=name;U.nk=nk;U.admin=nk===ADMIN_NK;beat()}
-function setUser(uid,d){U={uid,name:d.name,nk:d.nk,admin:d.nk===ADMIN_NK,stats:d.stats||{},history:d.history||[],st:"lobby",friends:Array.isArray(d.friends)?d.friends:[],gold:d.gold||0,xp:d.xp||0,story:d.story||{},sp:d.sp||{},col:d.col||NC(),lvr:d.lvr,ph:d.ph||"",onl:!!d.onl,roul:d.roul||{},ms:d.ms||{},ann:d.ann||""};if(!d.col)D("users",uid).update({col:U.col}).catch(()=>{});VW="lobby";startNet();watchNewUsers();render()}
+function setUser(uid,d){U={uid,name:d.name,nk:d.nk,admin:d.nk===ADMIN_NK,gp1:d.gp1||0,gpick:Array.isArray(d.gpick)?d.gpick:null,stats:d.stats||{},history:d.history||[],st:"lobby",friends:Array.isArray(d.friends)?d.friends:[],gold:d.gold||0,xp:d.xp||0,story:d.story||{},sp:d.sp||{},col:d.col||NC(),lvr:d.lvr,ph:d.ph||"",onl:!!d.onl,roul:d.roul||{},ms:d.ms||{},ann:d.ann||""};if(!d.col)D("users",uid).update({col:U.col}).catch(()=>{});VW="lobby";startNet();watchNewUsers();render()}
 function logout(){if(U)D("presence",U.uid).set({name:U.name,st:"off",ts:FV.serverTimestamp(),lc:Date.now()}).catch(()=>{});stopNet();try{localStorage.removeItem("duelo_ses")}catch(e){}U=null;AU={tab:"login",err:"",busy:0};showApp("auth")}
 /* ---- red: presencia, retos, cartas ---- */
 function stopNet(){UN.forEach(f=>{try{f()}catch(e){}});UN=[];UT.forEach(clearInterval);UT=[];INC=[];OUT=null;showInc()}
@@ -760,7 +760,7 @@ const opts=()=>myCards().map(id=>`<option value="${id}">${esc(cnm(id))} (${CB[id
 const upd=o=>D("users",U.uid).update(o).catch(()=>toast("No se pudo guardar. Revisa tu conexión"));
 const rr=()=>{if(U&&app.style.display!="none"&&["col","pk","trd","lobby","online","up","req","story","shop"].includes(VW)&&!/^(tid|tfs|rid|rfs|fq|cq|cn|ca|cd)$/.test(document.activeElement.id))render()};
 function watchMine(){watchCustom();TR={in:[],out:[]};let f1=1,f2=1;
-UN.push(D("users",U.uid).onSnapshot(s=>{const d=s.data();if(d){U.friends=Array.isArray(d.friends)?d.friends:[];U.gold=d.gold||0;U.xp=d.xp||0;U.story=d.story||{};U.sp=d.sp||{};U.ph=d.ph||"";U.roul=d.roul||{};if(d.ms)msSync(d.ms);if(d.ann)U.ann=d.ann;loadFN()}if(d&&d.col){U.col=d.col;rr()}renderList()}));
+UN.push(D("users",U.uid).onSnapshot(s=>{const d=s.data();if(d){U.friends=Array.isArray(d.friends)?d.friends:[];U.gold=d.gold||0;U.gp1=d.gp1||0;U.gpick=Array.isArray(d.gpick)?d.gpick:null;U.xp=d.xp||0;U.story=d.story||{};U.sp=d.sp||{};U.ph=d.ph||"";U.roul=d.roul||{};if(d.ms)msSync(d.ms);if(d.ann)U.ann=d.ann;loadFN()}if(d&&d.col){U.col=d.col;rr()}renderList()}));
 UN.push(Co("trades").where("to","==",U.uid).onSnapshot(s=>{TR.in=s.docs.map(d=>({id:d.id,...d.data()}));if(!f1)s.docChanges().forEach(c=>{if(c.type=="added"&&c.doc.data().status=="open")notify("🔄 Propuesta de cambio",c.doc.data().fromName+" te propone un cambio de cartas");if(c.type=="modified"&&c.doc.data().status=="done"){const t=c.doc.data();tradeFx(t.counter,[t.offer])}});f1=0;rr()},()=>{}));
 UN.push(Co("trades").where("from","==",U.uid).onSnapshot(s=>{TR.out=s.docs.map(d=>({id:d.id,...d.data()}));if(!f2)s.docChanges().forEach(c=>{if(c.type!="modified")return;const t=c.doc.data(),m={countered:"respondió a tu oferta",rejected:"rechazó el cambio"}[t.status];if(m)notify("🔄 Cambio de cartas",t.toName+" "+m);if(t.status=="done")tradeFx([t.offer],t.counter)});f2=0;rr()},()=>{}))}
 /* colección */
@@ -901,7 +901,7 @@ ON.subs.push(D("matches",mid).onSnapshot(d=>{const x=d.data();if(!x)return;if(x.
 ON.bt=setInterval(()=>{D("matches",mid).update({["beat_"+role]:Date.now(),["vis_"+role]:!document.hidden}).catch(()=>{});if(!G.over&&Date.now()-ON.lastSeen>45000)$("#claim").style.display="block"},10000);
 $("#surr").style.display="block";$("#claim").style.display="none";
 dcWatch();hudAv();if(rp)G.fast=1;start([m.decks[role].map(x=>({...x})),m.decks[o].map(x=>({...x}))],m.first==role?0:1);bonusRoll(mid);
-if(rp)replayMoves(rp,role).then(()=>{G.fast=0;ON.seq=rp.length?Math.max(...rp.map(x=>x.n))+1:0;attachMv();rxPump()}).catch(e=>{console.error(e);G.fast=0;toast("No se pudo reanudar el duelo");exitOnline()})}
+if(rp)replayMoves(rp,role).then(()=>{G.fast=0;ON.seq=rp.length?Math.max(...rp.map(x=>x.n))+1:0;attachMv();rxPump()}).catch(e=>{console.error(e);G.fast=0;if(window.v33Retry&&window.v33Retry(e))return;toast("No se pudo reanudar el duelo");exitOnline()})}
 /* ---- chat en vivo del duelo (solo 1 contra 1 en línea y solo si ambos juegan en PC) ---- */
 const isPC=()=>{try{return matchMedia("(hover:hover) and (pointer:fine)").matches&&!/Android|iPhone|iPad|iPod|Mobi|Tablet/i.test(navigator.userAgent)&&innerWidth>=800}catch(e){return false}};
 const DC={on:0,unsub:null,open:0,unread:0,last:0,box:null};
@@ -3812,6 +3812,54 @@ Object.assign(ACT,{async tgo(){if(!U||!U.admin||!db)return;const E=TRN.E;if(!E||
  if(on&&!confirm("¿Iniciar la ronda "+r+"?\nSe liberan los cruces y todos los jugadores podrán jugar su duelo."))return;if(!on&&!confirm("¿Detener la ronda "+r+"?\nLos jugadores dejarán de poder iniciar duelos nuevos."))return;
  const u={["go."+r]:on};if(r==7&&on)u.p7rel=true;try{await D("torneo","s1").update(u);toast(on?"🏁 Ronda "+r+" iniciada":"⏸ Ronda "+r+" detenida")}catch(e){console.error(e);toast("No se pudo cambiar el estado de la ronda")}}});
 
+/* ===== v39.4 · SOBRE DE ORO (único): el próximo Sobre Ultra Especial que compre Areli Ríos ===== */
+const GPV={busy:0,open:0};
+{const st=document.createElement("style");st.textContent=`#gpov{position:fixed;inset:0;z-index:2147483100;display:flex;overflow:auto;background:radial-gradient(ellipse at 50% 45%,#5a3c00f5,#150d00fb 70%);color:#fff;font-family:Rajdhani,sans-serif;text-align:center;animation:gpin .5s ease-out}
+@keyframes gpin{from{opacity:0}to{opacity:1}}
+#gpov .rays{position:absolute;left:50%;top:50%;width:160vmax;height:160vmax;margin:-80vmax 0 0 -80vmax;background:repeating-conic-gradient(from 0deg,#ffd86b30 0 6deg,transparent 6deg 18deg);animation:gprot 18s linear infinite;pointer-events:none;-webkit-mask-image:radial-gradient(circle,#000 8%,transparent 60%);mask-image:radial-gradient(circle,#000 8%,transparent 60%)}
+@keyframes gprot{to{transform:rotate(360deg)}}
+#gpov .wrap{position:relative;max-width:980px;padding:22px 18px;margin:auto}
+#gpov h1{margin:0;font:900 clamp(34px,7vw,76px)/1 Cinzel,Rajdhani,serif;letter-spacing:2px;background:linear-gradient(180deg,#fff7c2,#ffd24a 45%,#c98a00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px #ffc83a);animation:gppop 1s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes gppop{from{transform:scale(.2) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
+#gpov .env{width:150px;height:200px;margin:0 auto 16px;border-radius:14px;background:linear-gradient(135deg,#fff3a8,#ffcf3a 40%,#b67800);box-shadow:0 0 60px #ffc83acc,inset 0 0 18px #fff8;display:flex;align-items:center;justify-content:center;font-size:70px;animation:gpfloat 2.2s ease-in-out infinite,gppop .9s both}
+@keyframes gpfloat{50%{transform:translateY(-12px) rotate(2deg)}}
+#gpov .sub{font-size:clamp(16px,2.4vw,24px);color:#ffe9a6;margin:12px 0}
+#gpov .box{margin:14px auto;padding:14px 16px;max-width:760px;border:1.5px solid #ffd86b99;border-radius:14px;background:#2a1a00cc;box-shadow:0 0 30px #ffc83a44}
+#gpov .box b{color:#ffd86b}
+#gpov .cards{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+#gpov .cd{width:170px;cursor:default;animation:gppop .7s both}
+#gpov .cd img{width:100%;border-radius:10px;border:2px solid #ffd86b;box-shadow:0 0 24px #ffc83a99}
+#gpov .cd small{display:block;margin-top:6px;font-weight:700;font-size:16px;color:#fff3c4}
+#gpov .cd.pick{cursor:pointer;transition:transform .15s}#gpov .cd.pick:hover{transform:translateY(-8px) scale(1.04)}#gpov .cd.pick:hover img{box-shadow:0 0 36px #fff3a8}
+#gpov .cd.dim{opacity:.35;filter:grayscale(.6);pointer-events:none}#gpov .cd.won img{box-shadow:0 0 40px #7dff9c;border-color:#7dff9c}
+#gpov button.gb{margin-top:10px;padding:12px 28px;border:0;border-radius:10px;background:linear-gradient(#ffe27a,#e0a823);color:#2a1a00;font:900 20px Rajdhani,sans-serif;cursor:pointer;clip-path:none;box-shadow:0 0 22px #ffc83a99}
+#gpov .spark{position:absolute;width:6px;height:6px;border-radius:50%;background:#ffe27a;box-shadow:0 0 10px #ffd24a;pointer-events:none}`;document.head.appendChild(st)}
+const gpName=id=>{try{return CB[id][1]}catch(e){return "Carta "+id}},gpCard=(id,cls,extra)=>`<div class="cd ${cls||""}" data-id="${id}"><img src="${(IMG[id]&&IMG[id][0])||""}" alt=""><small>${esc(gpName(id))}</small>${extra||""}</div>`;
+function gpClose(){const o=document.getElementById("gpov");if(o)o.remove();GPV.open=0}
+function gpSparks(o,n){for(let i=0;i<n;i++){const e=document.createElement("i");e.className="spark";e.style.left=Math.random()*100+"%";e.style.top=Math.random()*100+"%";e.style.opacity="0";o.appendChild(e);const dx=(Math.random()-.5)*160,dy=-60-Math.random()*160;e.animate([{transform:"none",opacity:1},{transform:`translate(${dx}px,${dy}px) scale(.2)`,opacity:0}],{duration:1400+Math.random()*1400,delay:Math.random()*2200,fill:"backwards"}).onfinish=()=>e.remove()}}
+function gpPick(pick,intro){GPV.open=1;let o=document.getElementById("gpov");if(!o){o=document.createElement("div");o.id="gpov";document.body.appendChild(o)}
+ o.innerHTML=`<div class="rays"></div><div class="wrap">${intro||""}<div class="box"><div style="font-size:clamp(20px,3vw,30px);font-weight:900;color:#ffd86b">🃏 Elige 1 de estas 3 cartas</div><div class="sub" style="margin:4px 0 0">Son del <b>nivel más alto</b> (sin efecto). Te llevas la que tú quieras.</div><div class="cards">${pick.map(id=>gpCard(id,"pick")).join("")}</div></div></div>`;gpSparks(o,40);
+ let done=0;o.querySelectorAll(".cd.pick").forEach(el=>el.onclick=async()=>{if(done)return;done=1;const id=+el.dataset.id;o.querySelectorAll(".cd.pick").forEach(x=>x.classList.add(x==el?"won":"dim"));
+  try{await D("users",U.uid).update({["col.inv."+id]:FV.increment(1),gpick:FV.delete()});U.gpick=null;try{snd(660,.25,"sine",.08,1320)}catch(e){}
+   o.querySelector(".box").insertAdjacentHTML("beforeend",`<div class="sub" style="font-size:22px;font-weight:900;color:#7dff9c">✅ ¡Te llevas ${esc(gpName(id))}!</div><button class="gb" id="gpx">CERRAR</button>`);o.querySelector("#gpx").onclick=gpClose;gpSparks(o,50)}
+  catch(e){done=0;o.querySelectorAll(".cd").forEach(x=>x.classList.remove("won","dim"));toast("No se pudo guardar tu elección. Inténtalo de nuevo.")}})}
+function gpShow(d){GPV.open=1;const o=document.createElement("div");o.id="gpov";document.body.appendChild(o);
+ o.innerHTML=`<div class="rays"></div><div class="wrap"><div class="env">✨</div><h1>¡SOBRE DE ORO!</h1><div class="sub">¡Te salió un <b style="color:#ffd86b">sobre de oro</b>!</div></div>`;gpSparks(o,70);
+ try{[523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>snd(f,.3,"sine",.09,f*1.5),i*260))}catch(e){}
+ setTimeout(()=>{if(!o.isConnected)return;gpPick(d.pick,`<h1 style="font-size:clamp(28px,5vw,52px)">🏆 SOBRE DE ORO</h1><div class="box"><div class="sub" style="margin:0 0 6px">⭐ Es un sobre con <b>muy baja probabilidad de salir</b> y <b>vale el doble</b>:</div><div class="cards">${gpCard(9007,"","<small style='color:#ffd86b'>con su efecto</small>")}${gpCard(d.extra,"","<small style='color:#ffd86b'>carta extra</small>")}</div><div class="sub" style="margin:8px 0 0;font-weight:900;color:#fff3a8">🎉 ¡Eres la <b style="color:#ffd86b">SEGUNDA persona</b> en ganar un sobre de oro!<br>⚠️ Solo queda <b style="color:#ff9d5c">1 sobre así</b> para este mes.</div><div class="sub" style="margin:6px 0 0">💰 Además recuperas el <b>30% del costo</b> del sobre: <b style="color:#7dff9c">+${d.refund.toLocaleString("es-MX")} monedas</b></div></div>`)},3600)}
+{const _bp=buyPack;buyPack=async function(t,n){
+ if(t!=="pu"||GPV.busy||!U||!U.uid||U.gp1||nkey(U.name||"")!==nkey("areli rios"))return _bp.apply(this,arguments);
+ n=Math.max(1,n|0);const pr=+((META.cfg.prices||{}).pu)||0;if(pr<=0)return _bp.apply(this,arguments);
+ GPV.busy=1;try{const cost=pr*n,refund=Math.floor(pr*.3),own=(U.col&&U.col.inv)||{};
+  const cus=C.map(c=>c[0]).filter(id=>lv(id)=="cu"&&id!=9007),fresh=cus.filter(id=>!(own[id]>0)),pool=fresh.length?fresh:cus,extra=pool[Math.floor(Math.random()*pool.length)];
+  const top=Math.max(...C.map(c=>lv(c[0])).filter(l=>/^n\d+$/.test(l)).map(l=>+l.slice(1))),tp=C.map(c=>c[0]).filter(id=>lv(id)=="n"+top),want=["multidimensional dragoking star vader","neo egyptian god slifer","arcana luster paladin"].map(w=>C.find(c=>nkey(c[1])==nkey(w))),pick=want.every(Boolean)?want.map(c=>c[0]):sh(tp.slice()).slice(0,3);
+  await db.runTransaction(async tx=>{const ref=D("users",U.uid),sn=await tx.get(ref),d=sn.data();if(d.gp1)throw"gp";if((d.gold||0)<cost)throw"No tienes monedas suficientes";
+   const u={gold:FV.increment(-cost+refund),gp1:Date.now(),gpick:pick,"col.inv.9007":FV.increment(1)};u["col.inv."+extra]=FV.increment(1);if(n>1)u["col.packs.pu"]=FV.increment(n-1);tx.update(ref,u)});
+  U.gp1=1;U.gpick=pick;GPV.busy=0;gpShow({extra,refund,pick})}
+ catch(e){GPV.busy=0;if(e==="gp"){U.gp1=1;return _bp.call(this,t,n)}toast(typeof e=="string"?e:"No se pudo completar la compra")}}}
+/* si cerró la página antes de elegir su carta, se le vuelve a mostrar */
+setInterval(()=>{try{if(U&&Array.isArray(U.gpick)&&U.gpick.length&&!GPV.open&&!GPV.busy&&!(ON&&ON.on)&&app.style.display!="none")gpPick(U.gpick,'<h1 style="font-size:clamp(28px,5vw,52px)">🏆 SOBRE DE ORO</h1><div class="sub">Tienes una carta por elegir de tu sobre de oro</div>')}catch(e){}},4000);
+
 /* ===== v12: fecha límite por ronda + avisos del torneo ===== */
 function trnEffSt(st){st=trnP1(st);if(!st||!st.hrs||!st.dl||!(st.rd>=1))return st;const ms=st.hrs*36e5,n=Date.now();let rd=st.rd,dl=st.dl;const cl=Object.assign({},st.cl);while(rd<=TNMAX&&n>dl){cl[rd]=dl;rd++;dl+=ms}return Object.assign({},st,{rd,cl,dl})}
 function trnDlTxt(){const st=TRN.st;if(!st||!st.dl||!(st.rd>=1&&st.rd<=TNMAX))return"";const ms=st.dl-Date.now();if(ms<=0)return"El plazo terminó";const m=Math.floor(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60);return"Faltan "+(d?d+" d ":"")+(d||h?h+" h ":"")+(m%60)+" min"}
@@ -5621,7 +5669,8 @@ const BN=2026121300,BUILD=BUILD3;
 const inMatch=()=>typeof ON!="undefined"&&!!ON.on;
 const bar=(id,html,top)=>{let b=document.getElementById(id);if(!html){if(b)b.remove();return}
  if(!b){b=document.createElement("div");b.id=id;b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);"+(top?"top:max(8px,env(safe-area-inset-top))":"top:max(52px,calc(env(safe-area-inset-top) + 44px))")+";z-index:2147483000;background:#7a1f1f;color:#fff;border:1px solid #ffb3b3;border-radius:12px;padding:10px 14px;font:700 15px Rajdhani,sans-serif;box-shadow:0 8px 24px #000a;max-width:92vw;text-align:center";document.body.appendChild(b)}
- b.innerHTML=html};
+ b.innerHTML=html+'<button type="button" data-x="1" title="Cerrar" style="margin-left:10px;padding:0 6px;border:0;background:transparent;color:#fff;font:700 18px/1 sans-serif;cursor:pointer;clip-path:none;opacity:.8">✕</button>';
+ b.onclick=e=>{const t=e.target;if(t&&t.dataset&&t.dataset.x){e.stopPropagation();b.remove()}};clearTimeout(b._t);if(id=="verb")b._t=setTimeout(()=>{try{b.remove()}catch(e){}},12000)};
 const btn='style="margin-left:8px;padding:6px 12px;border-radius:8px;border:1px solid #fff8;background:#fff2;color:#fff;font:700 14px Rajdhani,sans-serif;cursor:pointer;clip-path:none"';
 
 /* ---------- 1) actualización automática: todos deben jugar con la misma versión ---------- */
@@ -5649,27 +5698,31 @@ async function send(m){const mid=ON.mid,ref=D("matches",mid).collection("moves")
   catch(e){if(e==="dup"){collision();return}await new Promise(r=>setTimeout(r,700*(i+1)))}}
  try{await ref.set(m)}catch(e){toast("Problema de conexión al enviar tu jugada")}}
 function collision(){if(!inMatch()||ON.trio||G.n3)return toast("⚠️ Una jugada coincidió con la de otro jugador. Si ves cartas distintas, recarga con Ctrl+F5.",7000);
- toast("⚠️ Tu jugada coincidió con la de tu rival: resincronizando…",5000);D("matches",ON.mid).update({rsy:FV.increment(1)}).catch(()=>{})}
+ toast("🔄 Reacomodando el duelo…",2500);D("matches",ON.mid).update({rsy:FV.increment(1)}).catch(()=>{})}
 tx=function(m){if(!ON.on||ON.spec)return;m.n=ON.seq++;m.by=ON.role;if(m.t=="end"){try{m.sg=sigSend()}catch(e){}}send(m)};
 txn=function(m){if(!ON.on)return;m.n=ON.seq++;m.by=String(ON.npcSeat);if(m.t=="end"){try{m.sg=sigSend()}catch(e){}}send(m)};
 
 /* ---------- 4) comparar la firma cuando llega el fin de turno del otro ---------- */
-function mismatch(m){if(ON.rpl3)return;ON.sgBad=(ON.sgBad||0)+1;console.warn("[sync] tablero distinto en la jugada",m.n);if(autoRecover("firma distinta en la jugada "+m.n,1))return;
- if(G.n3||ON.trio){bar("verb","⚠️ Se detectó una diferencia entre tu tablero y el de otro jugador. Si ves cartas distintas, recarga con Ctrl+F5.");notify("Posible desincronización","Tu tablero no coincide con el de otro jugador. Si ves cartas distintas, recarga la página.");return}
- if((ON.rsCount||0)<3){ON.rsCount=(ON.rsCount||0)+1;toast("⚠️ Tu tablero no coincide con el de tu rival: resincronizando…",5000);D("matches",ON.mid).update({rsy:FV.increment(1)}).catch(()=>{})}
+function mismatch(m){if(ON.rpl3)return;ON.sgBad=(ON.sgBad||0)+1;console.warn("[sync] tablero distinto en la jugada",m.n);ON.sgStreak=(ON.sgStreak||0)+1;if(ON.sgStreak<2)return;ON.sgStreak=0;if(autoRecover("firma distinta en la jugada "+m.n,1))return;
+ if(G.n3||ON.trio){bar("verb","⚠️ Se detectó una diferencia entre tu tablero y el de otro jugador. Si ves cartas distintas, recarga con Ctrl+F5.");return}
+ if((ON.rsCount||0)<3){ON.rsCount=(ON.rsCount||0)+1;toast("🔄 Reacomodando el duelo…",2500);D("matches",ON.mid).update({rsy:FV.increment(1)}).catch(()=>{})}
  else bar("verb","⚠️ Tu tablero sigue sin coincidir con el de tu rival. Recarga con Ctrl+F5 para reanudar el duelo.")}
-{const _rx=rxApply;rxApply=async function(m){try{if(m&&m.t==="end"&&m.sg&&ON.on&&!ON.spec&&!ON.rpl3&&sigRecv()!==m.sg)mismatch(m)}catch(e){console.error(e)}return _rx.apply(this,arguments)}}
+{const _rx=rxApply;rxApply=async function(m){try{if(m&&m.t==="end"&&m.sg&&ON.on&&!ON.spec&&!ON.rpl3){if(sigRecv()!==m.sg)mismatch(m);else ON.sgStreak=0}}catch(e){console.error(e)}return _rx.apply(this,arguments)}}
 
 /* ---------- 5) reconstruir el duelo desde el registro de jugadas (la verdad está en la base de datos) ---------- */
+let softRs=0;
 async function doResync(){if(!ON.on||ON.trio||G.n3||ON.spec||ON.rsBusy)return;ON.rsBusy=1;const mid=ON.mid,role=ON.role;
  try{const ref=D("matches",mid),[ms,md]=await Promise.all([ref.collection("moves").orderBy("n").get(),ref.get()]);
   const mv=ms.docs.map(d=>d.data()),m=md.data();if(!m||!m.decks)throw"sin datos";
   if(mv.some(x=>x.t==="res"||x.t==="kick"))throw"fin";
   for(let i=0;i<mv.length;i++)if(mv[i].n!==i)throw"hueco";
-  cleanupOnline();startOnline(mid,role,{id:mid,...m},mv);toast("🔄 Duelo resincronizado",3500)}
+  softRs=1;try{cleanupOnline();startOnline(mid,role,{id:mid,...m},mv)}finally{softRs=0}toast("🔄 Duelo reacomodado",2500)}
  catch(e){console.warn("[sync] no se pudo resincronizar",e);if(!autoRecover("resync fallido",1))bar("verb","⚠️ No se pudo resincronizar el duelo ("+(e&&e.message||e)+"). Recarga con Ctrl+F5 y pulsa REANUDAR.")}
  setTimeout(()=>{ON.rsBusy=0},2500)}
 window.v33Resync=doResync;
+let rtN=0,rtMid="",rtTs=0;
+window.v33Retry=function(e){if(e==="fin"||!ON.on||ON.trio||G.n3||ON.spec)return false;const mid=ON.mid;if(rtMid!==mid||Date.now()-rtTs>120000){rtMid=mid;rtN=0}rtTs=Date.now();if(++rtN>4)return false;
+ setTimeout(()=>{if(ON.on&&ON.mid===mid){ON.rsBusy=0;doResync()}},1200+rtN*600);return true};
 
 /* ---------- 6) 1 vs 1: misma versión, sondeo de jugadas perdidas y orden de resincronizar ---------- */
 function attach(mid,role){const o=role=="a"?"b":"a";ON.verWarned=0;
@@ -5680,7 +5733,7 @@ function attach(mid,role){const o=role=="a"?"b":"a";ON.verWarned=0;
  let lk="",lt=Date.now();const iv=setInterval(async()=>{if(!ON.on||ON.mid!==mid||G.over||ON.pollBusy)return;const k=G.n+":"+ON.seq+":"+G.t+":"+ON.q.length;if(k!==lk){lk=k;lt=Date.now();return}if(Date.now()-lt<6000)return;
   ON.pollBusy=1;try{const sn=await D("matches",mid).collection("moves").where("n",">=",ON.seq).get();let add=0;sn.docs.forEach(dc=>{const x=dc.data();if(x.by!==ON.role&&!ON.q.some(y=>y.n===x.n)){ON.q.push(x);add++}});if(add)rxPump()}catch(e){}ON.pollBusy=0},5000);
  ON.subs.push(()=>clearInterval(iv))}
-{const _s=startOnline;startOnline=function(mid,role,m,rp){const was=ON.on;if(rp&&!was)recUI(true);const r=_s.apply(this,arguments);if(rp&&!was)replayDone();try{if(!was&&ON.on&&!ON.spec&&!G.n3)watchRc(mid)}catch(e){console.error(e)}try{if(!was&&ON.on&&ON.mid===mid&&!G.n3)attach(mid,role)}catch(e){console.error("[v33]",e)}return r}}
+{const _s=startOnline;startOnline=function(mid,role,m,rp){const was=ON.on;if(rp&&!was&&!softRs)recUI(true);const r=_s.apply(this,arguments);if(rp&&!was&&!softRs)replayDone();try{if(!was&&ON.on&&!ON.spec&&!G.n3)watchRc(mid)}catch(e){console.error(e)}try{if(!was&&ON.on&&ON.mid===mid&&!G.n3)attach(mid,role)}catch(e){console.error("[v33]",e)}return r}}
 {const _c=cleanupOnline;cleanupOnline=function(){bar("verb","");return _c.apply(this,arguments)}}
 
 /* ---------- 6b) v39.4 · si el tablero no coincide: recarga sola y vuelve al punto exacto del duelo ---------- */
@@ -5702,7 +5755,7 @@ function recFail(){const e=document.querySelector("#gvrec .c");if(!e)return;
  document.getElementById("gvr1").onclick=()=>{try{const o=window.gvLastRec;if(o)sessionStorage.setItem(REC_KEY,JSON.stringify({...o,ts:Date.now()}))}catch(x){}location.reload()};
  document.getElementById("gvr2").onclick=()=>{recUI(false);try{if(ON.on)exitOnline();else if(U)beat("lobby")}catch(x){}}}
 function replayDone(){const t0=Date.now();const iv=setInterval(()=>{if((!G.fast&&Date.now()-t0>300)||Date.now()-t0>75000){clearInterval(iv);recUI(false)}},150)}
-function autoRecover(why,bc){if(!inMatch()||ON.spec)return false;const mid=ON.mid,trio=!!(ON.trio||G.n3);
+function autoRecover(why,bc){return false;/* desactivado: ya no se recarga la página al detectar diferencias; se re-acomoda el tablero en la misma página */if(!inMatch()||ON.spec)return false;const mid=ON.mid,trio=!!(ON.trio||G.n3);
  if(ON.recovering)return true;
  let c=0;try{const o=JSON.parse(sessionStorage.getItem("gv_recn")||"null");if(o&&o.mid===mid&&Date.now()-o.ts<600000)c=o.c||0}catch(e){}
  if(c>=3)return false;
@@ -5741,7 +5794,7 @@ async function autoResume(){if(arBusy)return true;let r=recGet();
 /* si venimos de una recarga automática, no depender del temporizador del lobby */
 {let n=0;const pv=setInterval(()=>{if(++n>80||ON.on||!recGet()){clearInterval(pv);return}if(U&&db&&!arBusy)autoResume().catch(()=>{})},700)}
 /* cuando un jugador detecta desincronización, TODOS los jugadores del duelo recargan y vuelven al mismo punto */
-function watchRc(mid){let seen;ON.subs.push(D("matches",mid).onSnapshot(d=>{const x=d.data();if(!x||!ON.on||ON.mid!==mid||ON.spec)return;const v=x.rc||0;if(seen===undefined){seen=v;return}if(v>seen){seen=v;autoRecover("sincronización pedida por otro jugador")}},()=>{}))}
+function watchRc(mid){return;let seen;ON.subs.push(D("matches",mid).onSnapshot(d=>{const x=d.data();if(!x||!ON.on||ON.mid!==mid||ON.spec)return;const v=x.rc||0;if(seen===undefined){seen=v;return}if(v>seen){seen=v;autoRecover("sincronización pedida por otro jugador")}},()=>{}))}
 {const _s3=startOnline3;startOnline3=function(r,rp){const was=ON.on,x=_s3.apply(this,arguments);try{if(!was&&ON.on&&r&&r.mid)watchRc(r.mid)}catch(e){console.error(e)}return x}}
 {const _cr=checkResume;checkResume=async function(){if(await autoResume())return;recUI(false);return _cr.apply(this,arguments)}}
 /* trío: repetir en silencio todas las jugadas ya hechas y quedar en el punto actual */
