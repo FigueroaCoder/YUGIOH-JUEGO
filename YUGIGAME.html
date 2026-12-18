@@ -5699,13 +5699,13 @@ async function send(m){const mid=ON.mid,ref=D("matches",mid).collection("moves")
   try{await ref.firestore.runTransaction(async t=>{const r=await t.get(ref);if(r.exists){if(r.data().by===m.by)return;throw"dup"}t.set(ref,m)});return}
   catch(e){if(e==="dup"){collision();return}await new Promise(r=>setTimeout(r,700*(i+1)))}}
  try{await ref.set(m)}catch(e){toast("Problema de conexión al enviar tu jugada")}}
-function collision(){if(!inMatch()||ON.trio||G.n3)return toast("⚠️ Una jugada coincidió con la de otro jugador. Si ves cartas distintas, recarga con Ctrl+F5.",7000);
+function collision(){return;/* desactivado */if(!inMatch()||ON.trio||G.n3)return toast("⚠️ Una jugada coincidió con la de otro jugador. Si ves cartas distintas, recarga con Ctrl+F5.",7000);
  toast("🔄 Reacomodando el duelo…",2500);D("matches",ON.mid).update({rsy:FV.increment(1)}).catch(()=>{})}
 tx=function(m){if(!ON.on||ON.spec)return;m.n=ON.seq++;m.by=ON.role;if(m.t=="end"){try{m.sg=sigSend()}catch(e){}}send(m)};
 txn=function(m){if(!ON.on)return;m.n=ON.seq++;m.by=String(ON.npcSeat);if(m.t=="end"){try{m.sg=sigSend()}catch(e){}}send(m)};
 
 /* ---------- 4) comparar la firma cuando llega el fin de turno del otro ---------- */
-function mismatch(m){if(ON.rpl3)return;ON.sgBad=(ON.sgBad||0)+1;console.warn("[sync] tablero distinto en la jugada",m.n);ON.sgStreak=(ON.sgStreak||0)+1;if(ON.sgStreak<2)return;ON.sgStreak=0;if(autoRecover("firma distinta en la jugada "+m.n,1))return;
+function mismatch(m){return;/* desactivado: el duelo ya no se reacomoda ni se recarga a media partida */if(ON.rpl3)return;ON.sgBad=(ON.sgBad||0)+1;console.warn("[sync] tablero distinto en la jugada",m.n);ON.sgStreak=(ON.sgStreak||0)+1;if(ON.sgStreak<2)return;ON.sgStreak=0;if(autoRecover("firma distinta en la jugada "+m.n,1))return;
  if(G.n3||ON.trio){bar("verb","⚠️ Se detectó una diferencia entre tu tablero y el de otro jugador. Si ves cartas distintas, recarga con Ctrl+F5.");return}
  if((ON.rsCount||0)<3){ON.rsCount=(ON.rsCount||0)+1;toast("🔄 Reacomodando el duelo…",2500);D("matches",ON.mid).update({rsy:FV.increment(1)}).catch(()=>{})}
  else bar("verb","⚠️ Tu tablero sigue sin coincidir con el de tu rival. Recarga con Ctrl+F5 para reanudar el duelo.")}
@@ -5713,7 +5713,7 @@ function mismatch(m){if(ON.rpl3)return;ON.sgBad=(ON.sgBad||0)+1;console.warn("[s
 
 /* ---------- 5) reconstruir el duelo desde el registro de jugadas (la verdad está en la base de datos) ---------- */
 let softRs=0;
-async function doResync(){if(!ON.on||ON.trio||G.n3||ON.spec||ON.rsBusy)return;ON.rsBusy=1;const mid=ON.mid,role=ON.role;
+async function doResync(){return;/* desactivado: no se recarga ni se reconstruye el duelo a media partida */if(!ON.on||ON.trio||G.n3||ON.spec||ON.rsBusy)return;ON.rsBusy=1;const mid=ON.mid,role=ON.role;
  try{const ref=D("matches",mid),[ms,md]=await Promise.all([ref.collection("moves").orderBy("n").get(),ref.get()]);
   const mv=ms.docs.map(d=>d.data()),m=md.data();if(!m||!m.decks)throw"sin datos";
   if(mv.some(x=>x.t==="res"||x.t==="kick"))throw"fin";
@@ -5723,7 +5723,7 @@ async function doResync(){if(!ON.on||ON.trio||G.n3||ON.spec||ON.rsBusy)return;ON
  setTimeout(()=>{ON.rsBusy=0},2500)}
 window.v33Resync=doResync;
 let rtN=0,rtMid="",rtTs=0;
-window.v33Retry=function(e){if(e==="fin"||!ON.on||ON.trio||G.n3||ON.spec)return false;const mid=ON.mid;if(rtMid!==mid||Date.now()-rtTs>120000){rtMid=mid;rtN=0}rtTs=Date.now();if(++rtN>4)return false;
+window.v33Retry=function(e){return false;if(e==="fin"||!ON.on||ON.trio||G.n3||ON.spec)return false;const mid=ON.mid;if(rtMid!==mid||Date.now()-rtTs>120000){rtMid=mid;rtN=0}rtTs=Date.now();if(++rtN>4)return false;
  setTimeout(()=>{if(ON.on&&ON.mid===mid){ON.rsBusy=0;doResync()}},1200+rtN*600);return true};
 
 /* ---------- 6) 1 vs 1: misma versión, sondeo de jugadas perdidas y orden de resincronizar ---------- */
@@ -5731,7 +5731,7 @@ function attach(mid,role){const o=role=="a"?"b":"a";ON.verWarned=0;
  D("matches",mid).update({["ver_"+role]:BUILD}).catch(()=>{});
  ON.subs.push(D("matches",mid).onSnapshot(d=>{const x=d.data();if(!x||!ON.on||ON.mid!==mid)return;
   const ov=x["ver_"+o];if(ov&&ov!==BUILD&&!ON.verWarned){ON.verWarned=1;bar("verb","⚠️ Tu rival tiene otra versión del juego. Los dos deben recargar con Ctrl+F5 (PC) o borrar la caché (celular), si no el duelo puede verse distinto para cada uno."+(ON.seq==0?' <button '+btn+' onclick="gvReload()">Actualizar ahora</button>':""));notify("Versión distinta del juego","Tu rival tiene otra versión. Recarguen la página (Ctrl+F5).")}
-  if(ON.rsy===undefined)ON.rsy=x.rsy||0;else if((x.rsy||0)>ON.rsy){ON.rsy=x.rsy;doResync()}}));
+  if(ON.rsy===undefined)ON.rsy=x.rsy||0;else if((x.rsy||0)>ON.rsy){ON.rsy=x.rsy}}));
  let lk="",lt=Date.now();const iv=setInterval(async()=>{if(!ON.on||ON.mid!==mid||G.over||ON.pollBusy)return;const k=G.n+":"+ON.seq+":"+G.t+":"+ON.q.length;if(k!==lk){lk=k;lt=Date.now();return}if(Date.now()-lt<6000)return;
   ON.pollBusy=1;try{const sn=await D("matches",mid).collection("moves").where("n",">=",ON.seq).get();let add=0;sn.docs.forEach(dc=>{const x=dc.data();if(x.by!==ON.role&&!ON.q.some(y=>y.n===x.n)){ON.q.push(x);add++}});if(add)rxPump()}catch(e){}ON.pollBusy=0},5000);
  ON.subs.push(()=>clearInterval(iv))}
