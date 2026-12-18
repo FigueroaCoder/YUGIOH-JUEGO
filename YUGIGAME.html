@@ -719,27 +719,30 @@ const valid=new Set([...have,...BC.map(b=>b[0])]);C.forEach(([id,nm,a,d])=>{cons
 for(let i=0;i<ops.length;i+=400){const b=db.batch();ops.slice(i,i+400).forEach(([r,v])=>b.set(r,v,{merge:true}));await b.commit()}}catch(e){}}
 /* ---- administrador ---- */
 const aCats=()=>Object.entries(CATS).map(([k,v])=>({k,...v})).sort((a,b)=>(a.o||0)-(b.o||0));
-const cardsIn=k=>C.filter(c=>k=="_all"||(k=="_none"?!(CARDS[c[0]]&&CATS[CARDS[c[0]].cat]):catKey(c[0])==k));
+const cardsIn=k=>k=="_del"?Object.values(DELBAK):C.filter(c=>k=="_all"||(k=="_none"?!(CARDS[c[0]]&&CATS[CARDS[c[0]].cat]):catKey(c[0])==k));
 function rAdm(){return`<div class="ap" style="width:min(1200px,100%)"><div class="hd"><button class="mini" data-act="goback">← Volver</button><b class="nm">Administrador de cartas</b></div>
 <div class="adm"><div class="side pn"><h2>Categorías</h2><div id="admcats"></div><div class="row" style="margin-top:10px"><input id="newcat" maxlength="30" placeholder="Nueva categoría" data-enter="addcat"><button class="mini" data-act="addcat">Agregar</button></div><button class="mini ghost" data-act="autocat" style="margin-top:10px">Asignar categoría a las que no tienen</button></div>
 <div class="main"><div class="pn"><div class="row"><h2 id="admtt" style="margin:0;flex:1"></h2><span id="admbt"></span></div><input id="admq" placeholder="Buscar carta…" value="${esc(ADM.q)}" style="margin-top:10px"></div><div id="admgrid" class="cg"></div></div></div></div>`}
 function renderAdm(){const cs=aCats(),none=cardsIn("_none").length,e=$("#admcats");if(!e)return;
-if(!ADM.cat||(!CATS[ADM.cat]&&!["_all","_none"].includes(ADM.cat)))ADM.cat=cs[0]?cs[0].k:"_all";
-e.innerHTML=`<button class="ct ${ADM.cat=="_all"?"on":""}" data-act="admcat" data-k="_all">Todas<i>${C.length}</i></button>`+(none?`<button class="ct ${ADM.cat=="_none"?"on":""}" data-act="admcat" data-k="_none">Sin categoría<i>${none}</i></button>`:"")+cs.map(c=>`<button class="ct ${ADM.cat==c.k?"on":""}" data-act="admcat" data-k="${c.k}">${esc(c.n)}<i>${cardsIn(c.k).length}</i></button>`).join("");
-const cur=CATS[ADM.cat];$("#admtt").textContent=ADM.cat=="_all"?"Todas las cartas":ADM.cat=="_none"?"Sin categoría":cur?cur.n:"";
+if(!ADM.cat||(!CATS[ADM.cat]&&!["_all","_none","_del"].includes(ADM.cat)))ADM.cat=cs[0]?cs[0].k:"_all";
+e.innerHTML=`<button class="ct ${ADM.cat=="_all"?"on":""}" data-act="admcat" data-k="_all">Todas<i>${C.length}</i></button>`+(none?`<button class="ct ${ADM.cat=="_none"?"on":""}" data-act="admcat" data-k="_none">Sin categoría<i>${none}</i></button>`:"")+(Object.keys(DELBAK).length?`<button class="ct ${ADM.cat=="_del"?"on":""}" data-act="admcat" data-k="_del">Borradas<i>${Object.keys(DELBAK).length}</i></button>`:"")+cs.map(c=>`<button class="ct ${ADM.cat==c.k?"on":""}" data-act="admcat" data-k="${c.k}">${esc(c.n)}<i>${cardsIn(c.k).length}</i></button>`).join("");
+const cur=CATS[ADM.cat];$("#admtt").textContent=ADM.cat=="_all"?"Todas las cartas":ADM.cat=="_none"?"Sin categoría":ADM.cat=="_del"?"Cartas borradas":cur?cur.n:"";
 $("#admbt").innerHTML=cur?`<button class="mini ghost" data-act="rencat">Renombrar</button> ${cur.b?"":'<button class="mini ghost" data-act="delcat">Eliminar</button>'}`:"";
 const q=nkey(ADM.q||""),L=cardsIn(ADM.cat).filter(c=>!q||nkey(c[1]).includes(q)),opts=k=>cs.map(c=>`<option value="${c.k}" ${c.k==k?"selected":""}>${esc(c.n)}</option>`).join("");
-$("#admgrid").innerHTML=L.length?L.map(c=>{const k=catKey(c[0]);return`<div class="cc"><img loading="lazy" src="${IMG[c[0]][0]}"><b>${esc(c[1])}</b><small>ATK ${c[2]} / DEF ${c[3]}</small>${U&&U.admin?`<button class="mini ghost" data-act="cstat" data-id="${c[0]}">✏️ Editar ATK/DEF</button>`:""}<select data-mv="${c[0]}">${opts(k)}</select></div>`}).join(""):'<p class="mut">No hay cartas en esta categoría.</p>'}
+$("#admgrid").innerHTML=L.length?L.map(c=>{const k=catKey(c[0]);return`<div class="cc"><img loading="lazy" src="${IMG[c[0]][0]}"><b>${esc(c[1])}</b><small>ATK ${c[2]} / DEF ${c[3]}</small>${isFxC(c[0])?`<button class="mini ghost" data-act="fxi" data-id="${c[0]}">✨ Ver efecto</button>`:""}${U&&U.admin&&!DELBAK[c[0]]?`<button class="mini ghost" data-act="cstat" data-id="${c[0]}">✏️ Editar ATK/DEF</button>`:""}${DELBAK[c[0]]?`<button class="mini" data-act="rescard" data-id="${c[0]}">♻️ Restaurar carta</button>`:`<select data-mv="${c[0]}">${opts(k)}</select>${U&&U.admin?`<button class="mini ghost" style="color:#ff7a7a" data-act="delcard" data-id="${c[0]}">🗑️ Borrar carta</button>`:""}`}</div>`}).join(""):'<p class="mut">No hay cartas en esta categoría.</p>'}
 const moveCard=(id,k)=>{const c=CB[id];D("cards",id).set({id,n:c[1],a:c[2],d:c[3],cat:k},{merge:true}).then(()=>toast("Carta movida a "+(CATS[k]?CATS[k].n:k),1800)).catch(()=>toast("No se pudo mover la carta"))};
 async function autoAssign(){const ops=C.filter(c=>!(CARDS[c[0]]&&CATS[CARDS[c[0]].cat])).map(c=>[c[0],autoCat(c[0],c[2],c[3])]);if(!ops.length)return toast("Todas las cartas ya tienen categoría");
 for(let i=0;i<ops.length;i+=400){const b=db.batch();ops.slice(i,i+400).forEach(([id,k])=>{const c=CB[id];b.set(D("cards",id),{id,n:c[1],a:c[2],d:c[3],cat:k},{merge:true})});await b.commit()}toast(ops.length+" cartas asignadas")}
 /* ---- acciones de la interfaz ---- */
 /* ---- ATK/DEF editables por el admin (se guardan en config/cardstats y los ven todos) ---- */
-const CSO0={};let CSM={},CSP=0;
-function applyCS(){if(typeof ON!="undefined"&&ON.on){CSP=1;return}CSP=0;const m=CSM||{};for(const id in CSO0){if(!m[id]){const o=CSO0[id],c=CB[id];if(c){c[2]=o[0];c[3]=o[1]}delete CSO0[id]}}
+const CSO0={},DELS={},DELBAK={};let CSM={},CSP=0,DELM={};
+function applyCS(){if(typeof ON!="undefined"&&ON.on){CSP=1;return}CSP=0;
+for(const id in DELBAK){if(!DELM[id]){C.push(DELBAK[id]);delete DELBAK[id];delete DELS[id]}}
+for(const id in DELM){if(DELBAK[id])continue;const i=C.findIndex(c=>c[0]==id);if(i>=0){DELBAK[id]=C.splice(i,1)[0]}DELS[id]=1}
+const m=CSM||{};for(const id in CSO0){if(!m[id]){const o=CSO0[id],c=CB[id];if(c){c[2]=o[0];c[3]=o[1]}delete CSO0[id]}}
 for(const id in m){const c=CB[id],v=m[id];if(!c||!Array.isArray(v))continue;if(!CSO0[id])CSO0[id]=[c[2],c[3]];c[2]=+v[0];c[3]=+v[1]}
 try{if(typeof rr=="function")rr()}catch(e){}try{if(VW=="adm")renderAdm()}catch(e){}}
-function watchCS(){if(!db)return;UN.push(D("config","cardstats").onSnapshot(s=>{CSM=(s.exists&&s.data().m)||{};applyCS()},()=>{}));if(!watchCS.t)watchCS.t=setInterval(()=>{if(CSP&&!ON.on)applyCS()},4000)}
+function watchCS(){if(!db)return;UN.push(D("config","cardstats").onSnapshot(s=>{CSM=(s.exists&&s.data().m)||{};applyCS()},()=>{}));UN.push(D("config","cardsdel").onSnapshot(s=>{DELM=(s.exists&&s.data().m)||{};applyCS()},()=>{}));if(!watchCS.t)watchCS.t=setInterval(()=>{if(CSP&&!ON.on)applyCS()},4000)}
 const ACT={
 tab(b){AU.tab=b.dataset.v;AU.err="";AU.msg="";render()},
 async auth(){if(AU.busy)return;AU.busy=1;AU.err="";AU.msg="";const n=$("#un").value,p=$("#pw").value;try{AU.tab=="login"?await doLogin(n,p):await doReg(n,p)}catch(e){AU.err=String(e);AU.busy=0;render();$("#un").value=n;return}AU.busy=0;if(AU.msg)render()},
@@ -753,6 +756,9 @@ if(a0.trim()===""){ref.update({["m."+id]:FV.delete()}).then(()=>toast("Valores o
 const d0=prompt(c[1]+"\nDEF actual: "+c[3]+"\nNuevo DEF:",c[3]);if(d0===null)return;
 const a=Math.round(+a0),d=Math.round(+d0);if(!isFinite(a)||!isFinite(d)||a<0||d<0||a>99999||d>99999)return toast("Valores inválidos");
 ref.set({m:{[id]:[a,d]}},{merge:true}).then(()=>toast(c[1]+": ATK "+a+" / DEF "+d+" para todos",3500)).catch(()=>toast("No se pudo guardar. Revisa que las reglas de Firestore permitan config/cardstats",6000))},
+delcard(b){if(!U||!U.admin)return;const id=+b.dataset.id,c=CB[id];if(!c)return;if(!confirm("¿Borrar la carta \""+c[1]+"\" del juego para todos?\n\nDeja de salir en sobres, catálogo y colecciones. Los jugadores no pierden sus datos y la puedes restaurar desde la categoría «Borradas».\nLos duelos ya iniciados no se ven afectados."))return;
+D("config","cardsdel").set({m:{[id]:1}},{merge:true}).then(()=>toast("Carta borrada: "+c[1],3000)).catch(()=>toast("No se pudo borrar. Revisa que las reglas de Firestore permitan config/cardsdel",6000))},
+rescard(b){if(!U||!U.admin)return;const id=+b.dataset.id;D("config","cardsdel").update({["m."+id]:FV.delete()}).then(()=>toast("Carta restaurada",2500)).catch(()=>toast("No se pudo restaurar"))},
 admcat(b){ADM.cat=b.dataset.k;renderAdm()},
 async addcat(){const n=$("#newcat").value.trim();if(!n)return;if(aCats().some(c=>nkey(c.n)==nkey(n)))return toast("Ya existe una categoría con ese nombre");const o=Math.max(0,...aCats().map(c=>c.o||0))+1,k="x"+Date.now().toString(36);await D("categories",k).set({n,o,b:0});ADM.cat=k;$("#newcat").value="";toast("Categoría creada")},
 async rencat(){const c=CATS[ADM.cat];const n=(prompt("Nuevo nombre de la categoría",c.n)||"").trim();if(!n||n==c.n)return;if(aCats().some(x=>x.k!=ADM.cat&&nkey(x.n)==nkey(n)))return toast("Ya existe una categoría con ese nombre");await D("categories",ADM.cat).update({n})},
@@ -776,7 +782,7 @@ const deckOf=c=>sh(Object.entries(c.deck||{}).flatMap(([id,n])=>Array(n).fill(CB
 const lv=id=>{const k=catKey(id);return BC.some(b=>b[0]==k)?k:autoCat(id,CB[id][2],CB[id][3])};
 function pickN(k,n,used){const o=[],i=ORD.indexOf(k),ks=k=="c0"?["c0","ce"]:[k,...ORD.slice(i+1),...ORD.slice(0,i).reverse()];for(const x of ks){for(const id of shw(C.filter(c=>lv(c[0])==x).map(c=>c[0]))){if(o.length>=n)break;if(!used.includes(id)&&!o.includes(id))o.push(id)}if(o.length>=n)break}return o}
 function genPack(t){if(t=="pc")return pcRoll(3);const u=[],add=(k,n)=>pickN(k,n,u).forEach(i=>u.push(i));if(t=="pw"){add("c0",2);add("n3",1);add("n4",1);add("n5",1)}else if(t=="pu")add("cu",1);else if(t=="pwu")add("cu",1);else add("n"+t.slice(1),5);return sh(u)}
-const myCards=()=>Object.entries(U.col.inv||{}).filter(e=>e[1]>0&&CB[e[0]]).map(e=>+e[0]).sort((a,b)=>cnm(a).localeCompare(cnm(b)));
+const myCards=()=>Object.entries(U.col.inv||{}).filter(e=>e[1]>0&&CB[e[0]]&&!DELS[e[0]]).map(e=>+e[0]).sort((a,b)=>cnm(a).localeCompare(cnm(b)));
 const opts=()=>myCards().map(id=>`<option value="${id}">${esc(cnm(id))} (${CB[id][2]}/${CB[id][3]})${U.col.inv[id]>1?" x"+U.col.inv[id]:""}</option>`).join("");
 const upd=o=>D("users",U.uid).update(o).catch(()=>toast("No se pudo guardar. Revisa tu conexión"));
 const rr=()=>{if(U&&app.style.display!="none"&&["col","pk","trd","lobby","online","up","req","story","shop"].includes(VW)&&!/^(tid|tfs|rid|rfs|fq|cq|cn|ca|cd)$/.test(document.activeElement.id))render()};
